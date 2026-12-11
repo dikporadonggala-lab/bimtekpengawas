@@ -89,7 +89,7 @@
     /* Styling Lembar Cetak ID Card A4 (4-in-1) */
     .a4-idcard-sheet {
       width: 210mm;
-      min-height: 297mm;
+      min-height: 296mm;
       background: #ffffff;
       padding: 10mm;
       margin: 0 auto 20px auto;
@@ -100,6 +100,12 @@
       align-content: center;
       gap: 8mm;
       page-break-after: always;
+      break-after: page;
+    }
+
+    .a4-idcard-sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
     }
 
     .idcard-item {
@@ -111,6 +117,7 @@
       flex-direction: column;
       justify-content: space-between;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      border-radius: 10px;
     }
 
     /* Garis bantu potong (Crop Marks) */
@@ -126,34 +133,6 @@
     .crop-mark-tr { top: 0; right: 0; border-top: 1.5px solid; border-right: 1.5px solid; }
     .crop-mark-bl { bottom: 0; left: 0; border-bottom: 1.5px solid; border-left: 1.5px solid; }
     .crop-mark-br { bottom: 0; right: 0; border-bottom: 1.5px solid; border-right: 1.5px solid; }
-
-    /* Media Print Rules */
-    @media print {
-      body * {
-        visibility: hidden;
-      }
-      #print-area-container, #print-area-container * {
-        visibility: visible;
-      }
-      #print-area-container {
-        position: fixed;
-        left: 0;
-        top: 0;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        background: #ffffff !important;
-        z-index: 9999999;
-      }
-      .official-doc-paper, .a4-idcard-sheet {
-        box-shadow: none !important;
-        margin: 0 !important;
-        width: 100% !important;
-      }
-      .no-print {
-        display: none !important;
-      }
-    }
   </style>
 </head>
 <body class="bg-[#3D1C9E] text-slate-900 antialiased selection:bg-[#563BFF] selection:text-white">
@@ -161,16 +140,13 @@
   <!-- Container Utama Aplikasi -->
   <div id="sim-bimtek-root"></div>
 
-  <!-- Container Khusus Area Cetak (Print Native) -->
-  <div id="print-area-container" class="hidden"></div>
-
   <script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
     // =========================================================================
     // 1. KONFIGURASI DEPLOYMENT & MODE PREVIEW
     // =========================================================================
-    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY agar mode preview & data dummy hilang dan terhubung 100% ke Supabase
+    const IS_PREVIEW = false; // Ubah ke false saat deploy agar terhubung 100% ke Supabase
     const SUPABASE_URL = "https://gtbmdihkkrblmyagxwzs.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0Ym1kaWhra3JibG15YWd4d3pzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1Nzk3OTYsImV4cCI6MjExMTE1NTc5Nn0.BiXhnCxQcYm5FjzNtrpX9dAJt5-4KBE86O-WEYfKAWQ";
 
@@ -312,7 +288,7 @@
         revisi: "00",
         tanggal_terbit: IS_PREVIEW ? "12-12-2026" : "",
         logo_url: DEFAULT_APSI_LOGO_SVG,
-        kop_image_url: "", // Jika admin unggah gambar kop utuh, ini dipakai di formulir PDF
+        kop_image_url: "",
         kop_baris1: "PENGURUS DAERAH",
         kop_baris2: "ASOSIASI PENGAWAS SEKOLAH INDONESIA (APSI)",
         kop_baris3: "KABUPATEN DONGGALA",
@@ -421,6 +397,39 @@
         .replace(/'/g, "&#039;");
     }
 
+    // Render QR Code lalu konversi ke <img> base64 agar selalu tampil saat Print Iframe / PDF
+    function renderQRCodesInContainer(container) {
+      if (!container || !window.QRCode) return;
+      container.querySelectorAll(".qr-target").forEach(el => {
+        try {
+          el.innerHTML = "";
+          const rawText = el.getAttribute("data-qr-text") || "APSI-DONGGALA";
+          const safeText = rawText.slice(0, 48);
+          const tempBox = document.createElement("div");
+          new QRCode(tempBox, {
+            text: safeText,
+            width: 68,
+            height: 68,
+            colorDark: "#0f172a",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.L
+          });
+          const canvas = tempBox.querySelector("canvas");
+          if (canvas) {
+            const img = document.createElement("img");
+            img.src = canvas.toDataURL("image/png");
+            img.alt = "QR";
+            img.style.width = "100%";
+            img.style.height = "100%";
+            img.style.display = "block";
+            el.appendChild(img);
+          }
+        } catch (err) {
+          console.warn("QR render skipped:", err);
+        }
+      });
+    }
+
     function compressPhotoFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -459,7 +468,6 @@
       });
     }
 
-    // Kompresi gambar fleksibel untuk Logo / Kop / Banner agar tetap ringan disimpan di DB
     function compressAssetImage(file, maxWidth = 900, keepTransparency = false) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -835,8 +843,6 @@
         ["19", "Kabupaten/Kota", escapeHTML(peserta.kabupaten_kota || "Donggala")]
       ];
 
-      // Jika Admin mengunggah Gambar Kop Utuh, tampilkan gambar kop tersebut.
-      // Jika tidak, tampilkan Kop APSI standar (Logo + Teks Kop yang bisa diedit).
       const kopSectionHTML = k.kop_image_url
         ? `
           <div style="width:100%; text-align:center; margin-bottom:8px;">
@@ -872,17 +878,14 @@
 
       return `
         <div class="official-doc-paper" id="biodata-print-sheet">
-          <!-- KOP SURAT -->
           ${kopSectionHTML}
 
-          <!-- JUDUL FORMULIR -->
           <div style="text-align:center; margin-top:10px; margin-bottom:6px;">
             <div style="font-family:'Times New Roman', Times, serif !important; font-size:12.5pt; font-weight:bold; text-decoration:underline; letter-spacing:0.5px;">
               FORMULIR BIODATA PESERTA
             </div>
           </div>
 
-          <!-- INFORMASI KEGIATAN -->
           <table style="width:100%; border-collapse:collapse; margin-top:8px; font-size:10.5pt; font-family:'Times New Roman', Times, serif !important;">
             <tr>
               <td style="width:26%; padding:3px 4px; vertical-align:top; font-weight:bold;">Nama Kegiatan</td>
@@ -903,7 +906,6 @@
 
           <div style="border-top:1.5px solid #000; margin:8px 0 10px 0;"></div>
 
-          <!-- TABEL 19 POIN BIODATA PESERTA -->
           <table style="width:100%; border-collapse:collapse; font-size:10.5pt; font-family:'Times New Roman', Times, serif !important;">
             ${rows.map(([no, label, val]) => `
               <tr>
@@ -915,7 +917,6 @@
             `).join("")}
           </table>
 
-          <!-- BAGIAN BAWAH: PAS FOTO 3x4 CM (KIRI) & TANDA TANGAN PESERTA (KANAN) -->
           <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:flex-end; padding:0 8px; font-family:'Times New Roman', Times, serif !important;">
             <div style="width:30mm; height:40mm; border:1px solid #000; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#f8fafc;">
               ${peserta.foto_base64
@@ -942,22 +943,77 @@
     }
 
     // =========================================================================
-    // 8. FUNGSI CETAK NATIVE & UNDUH PDF
+    // 8. FUNGSI CETAK IFRAME TERISOLASI (ANTI BENTROK BLOGGER) & UNDUH PDF
     // =========================================================================
     function triggerPrintHTML(htmlContent) {
-      const printArea = document.getElementById("print-area-container");
-      printArea.innerHTML = htmlContent;
-      printArea.classList.remove("hidden");
-      setTimeout(() => {
-        window.print();
+      const oldFrame = document.getElementById("sim-print-iframe");
+      if (oldFrame) oldFrame.remove();
+
+      const iframe = document.createElement("iframe");
+      iframe.id = "sim-print-iframe";
+      iframe.style.position = "fixed";
+      iframe.style.right = "0";
+      iframe.style.bottom = "0";
+      iframe.style.width = "0";
+      iframe.style.height = "0";
+      iframe.style.border = "0";
+      document.body.appendChild(iframe);
+
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Cetak Dokumen - APSI Kab. Donggala</title>
+          <style>
+            @page { size: A4 portrait; margin: 0; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jakarta Sans', Arial, sans-serif; }
+            .official-doc-paper {
+              font-family: 'Times New Roman', Times, serif !important;
+              width: 210mm; min-height: 296mm; padding: 12mm 15mm; margin: 0 auto; background: #fff;
+            }
+            .a4-idcard-sheet {
+              width: 210mm; min-height: 296mm; padding: 10mm; margin: 0 auto; background: #fff;
+              display: grid; grid-template-columns: repeat(2, auto);
+              justify-content: center; align-content: center; gap: 8mm;
+              page-break-after: always; break-after: page;
+            }
+            .a4-idcard-sheet:last-child { page-break-after: auto; break-after: auto; }
+            .idcard-item {
+              position: relative; border: 1px dashed #94a3b8; background: #fff;
+              overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+              border-radius: 10px;
+            }
+            .crop-mark-tl, .crop-mark-tr, .crop-mark-bl, .crop-mark-br {
+              position: absolute; width: 10px; height: 10px; border-color: #334155; z-index: 20;
+            }
+            .crop-mark-tl { top: 0; left: 0; border-top: 1.5px solid; border-left: 1.5px solid; }
+            .crop-mark-tr { top: 0; right: 0; border-top: 1.5px solid; border-right: 1.5px solid; }
+            .crop-mark-bl { bottom: 0; left: 0; border-bottom: 1.5px solid; border-left: 1.5px solid; }
+            .crop-mark-br { bottom: 0; right: 0; border-bottom: 1.5px solid; border-right: 1.5px solid; }
+          </style>
+        </head>
+        <body>${htmlContent}</body>
+        </html>
+      `);
+      doc.close();
+
+      iframe.onload = () => {
         setTimeout(() => {
-          printArea.classList.add("hidden");
-          printArea.innerHTML = "";
-        }, 500);
-      }, 250);
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        }, 400);
+      };
     }
 
     function downloadBiodataPDF(peserta) {
+      if (!window.html2pdf) {
+        triggerPrintHTML(generateOfficialBiodataHTML(peserta));
+        return;
+      }
       const tempDiv = document.createElement("div");
       tempDiv.innerHTML = generateOfficialBiodataHTML(peserta);
       const element = tempDiv.firstElementChild;
@@ -979,6 +1035,36 @@
       });
     }
 
+    function downloadIdCardsPDF() {
+      const targetPeserta = getFilteredIdCardPeserta();
+      if (targetPeserta.length === 0) {
+        showToast("Tidak ada peserta terpilih untuk diunduh.", "error");
+        return;
+      }
+      const wrapper = document.getElementById("idcard-preview-wrapper");
+      if (!wrapper) return;
+
+      if (!window.html2pdf) {
+        triggerPrintHTML(wrapper.innerHTML);
+        return;
+      }
+
+      showToast("Menyiapkan file PDF ID Card A4...", "info");
+      const opt = {
+        margin: 0,
+        filename: `ID_Card_APSI_Donggala_${targetPeserta.length}_Peserta.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+      };
+
+      html2pdf().set(opt).from(wrapper).save().then(() => {
+        showToast("File PDF ID Card berhasil diunduh!", "success");
+      }).catch(() => {
+        triggerPrintHTML(wrapper.innerHTML);
+      });
+    }
+
     // =========================================================================
     // 9. RENDER VIEW: HALAMAN PESERTA (ISI BIODATA + UPLOAD FOTO)
     // =========================================================================
@@ -989,7 +1075,6 @@
 
       return `
         <div class="max-w-4xl mx-auto space-y-6 pb-24 md:pb-10">
-          <!-- Banner Header Kegiatan -->
           <div class="bg-white rounded-3xl p-6 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)] border border-slate-100 relative overflow-hidden">
             <div class="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-[#563BFF]/10 to-[#46A5F6]/10 rounded-bl-full pointer-events-none"></div>
             <div class="flex flex-col md:flex-row md:items-center gap-4">
@@ -1016,7 +1101,6 @@
             </div>
           </div>
 
-          <!-- Langkah 1: Pilih Nama Peserta -->
           <div class="bg-white rounded-3xl p-6 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)]">
             <label class="block text-sm font-bold text-[#1E2022] mb-2">
               1. Pilih Nama Anda dari Daftar Peserta Terdaftar <span class="text-red-500">*</span>
@@ -1090,7 +1174,6 @@
                 <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#EFEAFF] text-[#563BFF]">Status: Terbuka</span>
               </div>
 
-              <!-- UPLOAD PAS FOTO PESERTA (3x4) -->
               <div class="bg-[#F4F5FA] rounded-2xl p-4 md:p-5 border border-slate-200/80 flex flex-col sm:flex-row items-center gap-5">
                 <div class="w-28 h-36 rounded-2xl bg-white border-2 border-dashed border-[#563BFF]/40 overflow-hidden flex items-center justify-center shrink-0 shadow-sm relative">
                   ${currentPhoto
@@ -1235,7 +1318,6 @@
                 </div>
               </div>
 
-              <!-- Canvas Tanda Tangan Digital -->
               <div class="pt-4 border-t border-slate-100">
                 <div class="flex items-center justify-between mb-2">
                   <label class="block text-xs font-bold text-slate-700">
@@ -1595,21 +1677,18 @@
               <span class="crop-mark-bl"></span>
               <span class="crop-mark-br"></span>
 
-              <!-- Header Banner ID Card + Logo APSI di kiri atas -->
               <div style="width:100%; height:26%; position:relative; overflow:hidden; background:#1E3A8A; flex-shrink:0;">
                 <img src="${bannerUrl}" alt="Banner Kegiatan" style="width:100%; height:100%; object-fit:cover;" />
                 <div style="position:absolute; top:5px; left:50%; transform:translateX(-50%); width:28px; height:6px; border-radius:999px; background:#ffffff; box-shadow:inset 0 1px 2px rgba(0,0,0,0.4);"></div>
                 <img src="${logoUrl}" alt="Logo" style="position:absolute; top:8px; left:8px; width:30px; height:30px; object-fit:contain; background:rgba(255,255,255,0.9); border-radius:999px; padding:2px;" />
               </div>
 
-              <!-- Pas Foto Peserta -->
               <div style="display:flex; justify-content:center; margin-top:-26px; position:relative; z-index:10;">
                 <div style="width:2.35cm; height:3.0cm; border-radius:10px; border:3px solid #ffffff; overflow:hidden; background:#E2E8F0; box-shadow:0 4px 10px rgba(15,23,42,0.18);">
                   <img src="${p.foto_base64 || DEFAULT_AVATAR_SVG}" alt="Foto Peserta" style="width:100%; height:100%; object-fit:cover;" />
                 </div>
               </div>
 
-              <!-- Identitas Peserta -->
               <div style="padding:4px 10px 6px 10px; text-align:center; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
                 <div style="margin:2px auto 0 auto;">
                   <span style="display:inline-block; padding:2px 12px; border-radius:999px; background:linear-gradient(90deg, #1D4ED8, #3D1C9E); color:#FFD600; font-size:7.5pt; font-weight:800; letter-spacing:0.8px; text-transform:uppercase;">
@@ -1639,7 +1718,7 @@
                     <div>${escapeHTML(kegTempat)}</div>
                     <div style="color:#64748B;">${escapeHTML(kegWaktu)}</div>
                   </div>
-                  <div class="qr-target" data-qr-text="APSI-DONGGALA|${escapeHTML(p.id)}|${escapeHTML(p.nama)}|${escapeHTML(p.nip || "-")}" style="width:38px; height:38px; background:#fff; padding:2px; border-radius:4px; flex-shrink:0;"></div>
+                  <div class="qr-target" data-qr-text="APSI|${escapeHTML(p.nip || p.id)}|${escapeHTML(p.nama)}" style="width:38px; height:38px; background:#fff; padding:2px; border-radius:4px; flex-shrink:0;"></div>
                 </div>
               </div>
 
@@ -1668,10 +1747,16 @@
                 <p class="text-xs text-slate-500">Ukuran standar 3R (8,9 cm × 12,7 cm) otomatis ditata 4 kartu per halaman A4 lengkap dengan logo, pas foto & garis potong.</p>
               </div>
 
-              <button type="button" id="btn-print-idcards" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#563BFF] hover:bg-[#3D1C9E] text-white text-sm font-extrabold shadow-lg shadow-[#563BFF]/25 transition-all">
-                <i data-lucide="printer" class="w-4 h-4"></i>
-                Cetak ID Card A4 (${targetPeserta.length} Kartu / ${totalSheets} Lembar)
-              </button>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button type="button" id="btn-print-idcards" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#563BFF] hover:bg-[#3D1C9E] text-white text-xs md:text-sm font-extrabold shadow-lg shadow-[#563BFF]/25 transition-all">
+                  <i data-lucide="printer" class="w-4 h-4"></i>
+                  Cetak Langsung (${targetPeserta.length} Kartu / ${totalSheets} A4)
+                </button>
+                <button type="button" id="btn-download-idcards-pdf" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#2BC17B] hover:bg-emerald-600 text-white text-xs md:text-sm font-extrabold shadow-lg shadow-[#2BC17B]/25 transition-all">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  Unduh PDF A4
+                </button>
+              </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-5">
@@ -1735,7 +1820,6 @@
       return `
         <div class="max-w-4xl mx-auto space-y-6 pb-24 md:pb-10">
           <form id="form-kegiatan-settings" class="space-y-6">
-            <!-- KARTU 1: INFORMASI KEGIATAN -->
             <div class="bg-white rounded-3xl p-6 md:p-8 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)]">
               <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
                 <div class="w-11 h-11 rounded-2xl bg-[#EFEAFF] text-[#563BFF] flex items-center justify-center">
@@ -1770,7 +1854,6 @@
               </div>
             </div>
 
-            <!-- KARTU 2: UPLOAD LOGO & KOP SURAT FORMULIR -->
             <div class="bg-white rounded-3xl p-6 md:p-8 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)] space-y-6">
               <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
                 <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
@@ -1782,7 +1865,6 @@
                 </div>
               </div>
 
-              <!-- Upload Logo -->
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-[#F4F5FA] rounded-2xl p-4 border border-slate-200/80 space-y-3">
                   <div class="flex items-center justify-between">
@@ -1805,7 +1887,6 @@
                   <input type="hidden" name="logo_url" id="hidden-logo-url" value="${escapeHTML(k.logo_url || DEFAULT_APSI_LOGO_SVG)}" />
                 </div>
 
-                <!-- Upload Gambar Kop Utuh (Opsional) -->
                 <div class="bg-[#F4F5FA] rounded-2xl p-4 border border-slate-200/80 space-y-3">
                   <div class="flex items-center justify-between">
                     <span class="text-xs font-extrabold text-[#1E2022]">Gambar Kop Surat Utuh (Opsional)</span>
@@ -1826,7 +1907,6 @@
                 </div>
               </div>
 
-              <!-- Teks Kop Surat (Dipakai jika Gambar Kop Utuh kosong) -->
               <div class="pt-2 border-t border-slate-100 space-y-3">
                 <div class="text-xs font-extrabold text-[#1E2022]">Teks Kop Surat Otomatis (Digunakan jika tidak mengunggah Gambar Kop Utuh):</div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1854,7 +1934,6 @@
               </div>
             </div>
 
-            <!-- KARTU 3: BANNER HEADER ID CARD -->
             <div class="bg-white rounded-3xl p-6 md:p-8 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)] space-y-4">
               <div class="flex items-center justify-between">
                 <div>
@@ -2152,24 +2231,20 @@
         ${renderPreviewBiodataModalHTML()}
       `;
 
-      if (window.lucide) window.lucide.createIcons();
+      // 1. Pasang seluruh event listener PALING PERTAMA agar tombol tidak pernah macet
+      bindEvents();
 
-      if (state.activeTab === "admin_idcard" && window.QRCode) {
-        document.querySelectorAll(".qr-target").forEach(el => {
-          el.innerHTML = "";
-          const text = el.getAttribute("data-qr-text") || "APSI-DONGGALA";
-          new QRCode(el, {
-            text,
-            width: 34,
-            height: 34,
-            colorDark: "#0f172a",
-            colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.L
-          });
-        });
+      // 2. Render ikon Lucide dengan pengaman
+      try {
+        if (window.lucide) window.lucide.createIcons();
+      } catch (e) {
+        console.warn("Lucide icon error:", e);
       }
 
-      bindEvents();
+      // 3. Render QR Code sebagai <img> base64 (aman untuk cetak & PDF)
+      if (state.activeTab === "admin_idcard") {
+        renderQRCodesInContainer(document.getElementById("idcard-preview-wrapper"));
+      }
     }
 
     // =========================================================================
@@ -2555,8 +2630,18 @@
       if (btnPrintIdCards) {
         btnPrintIdCards.addEventListener("click", () => {
           const wrapper = document.getElementById("idcard-preview-wrapper");
-          if (wrapper) triggerPrintHTML(wrapper.innerHTML);
+          const targetPeserta = getFilteredIdCardPeserta();
+          if (targetPeserta.length === 0 || !wrapper) {
+            showToast("Tidak ada peserta terpilih untuk dicetak.", "error");
+            return;
+          }
+          triggerPrintHTML(wrapper.innerHTML);
         });
+      }
+
+      const btnDownloadIdCardsPdf = document.getElementById("btn-download-idcards-pdf");
+      if (btnDownloadIdCardsPdf) {
+        btnDownloadIdCardsPdf.addEventListener("click", downloadIdCardsPDF);
       }
 
       // Pengaturan Logo, Kop & Banner Events
