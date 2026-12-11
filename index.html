@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#3D1C9E" />
+  <title>SIM-BIMTEK & Cetak ID Card | Disdikpora Kab. Donggala</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- SheetJS (XLSX) untuk Import & Export Excel/CSV -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- QRCodeJS untuk QR Code ID Card -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- HTML2PDF.js untuk Unduh PDF langsung -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    * {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      box-sizing: border-box;
+    }
+
+    /* Full Page Wrapper menutupi Blogger secara rapi */
+    #sim-bimtek-root {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background-color: #3D1C9E;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 768px) {
+      #sim-bimtek-root {
+        flex-direction: row;
+      }
+    }
+
+    /* Custom Scrollbar halus */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(61, 28, 158, 0.2);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(61, 28, 158, 0.4);
+    }
+
+    /* Signature Pad Canvas */
+    #signature-pad {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Styling Dokumen Cetak Formulir Resmi */
+    .official-doc-paper {
+      font-family: 'Times New Roman', Times, serif !important;
+      color: #000000 !important;
+      background: #ffffff !important;
+      width: 210mm;
+      min-height: 296mm;
+      padding: 12mm 15mm;
+      margin: 0 auto;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    }
+    .official-doc-paper * {
+      font-family: 'Times New Roman', Times, serif !important;
+      color: #000000;
+    }
+
+    /* Styling Lembar Cetak ID Card A4 (4-in-1) */
+    .a4-idcard-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      padding: 10mm;
+      margin: 0 auto 20px auto;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      justify-content: center;
+      align-content: center;
+      gap: 8mm;
+      page-break-after: always;
+    }
+
+    .idcard-item {
+      position: relative;
+      border: 1px dashed #94a3b8;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Garis bantu potong (Crop Marks) */
+    .crop-mark-tl, .crop-mark-tr, .crop-mark-bl, .crop-mark-br {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: #334155;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .crop-mark-tl { top: 0; left: 0; border-top: 1.5px solid; border-left: 1.5px solid; }
+    .crop-mark-tr { top: 0; right: 0; border-top: 1.5px solid; border-right: 1.5px solid; }
+    .crop-mark-bl { bottom: 0; left: 0; border-bottom: 1.5px solid; border-left: 1.5px solid; }
+    .crop-mark-br { bottom: 0; right: 0; border-bottom: 1.5px solid; border-right: 1.5px solid; }
+
+    /* Media Print Rules */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area-container, #print-area-container * {
+        visibility: visible;
+      }
+      #print-area-container {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: #ffffff !important;
+        z-index: 9999999;
+      }
+      .official-doc-paper, .a4-idcard-sheet {
+        box-shadow: none !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#3D1C9E] text-slate-900 antialiased selection:bg-[#563BFF] selection:text-white">
+
+  <!-- Container Utama Aplikasi -->
+  <div id="sim-bimtek-root">
+    <!-- Konten di-render secara dinamis melalui JavaScript Module -->
+  </div>
+
+  <!-- Container Khusus Area Cetak (Print Native) -->
+  <div id="print-area-container" class="hidden"></div>
+
+  <!-- Script Module Utama (Supabase + State Management + UI Engine) -->
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    // =========================================================================
+    // 1. KONFIGURASI DEPLOYMENT & MODE PREVIEW
+    // =========================================================================
+    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY agar mode preview & data dummy hilang dan terhubung 100% ke Supabase
+    const SUPABASE_URL = "https://gtbmdihkkrblmyagxwzs.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0Ym1kaWhra3JibG15YWd4d3pzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1Nzk3OTYsImV4cCI6MjExMTE1NTc5Nn0.BiXhnCxQcYm5FjzNtrpX9dAJt5-4KBE86O-WEYfKAWQ";
+
+    // Inisialisasi Supabase Client jika IS_PREVIEW = false
+    let supabase = null;
+    if (!IS_PREVIEW) {
+      supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    // =========================================================================
+    // 2. PWA MANIFEST (DATA URI) & SERVICE WORKER (BLOB)
+    // =========================================================================
+    (function initPWA() {
+      try {
+        const manifestObj = {
+          name: "SIM-BIMTEK Disdikpora Donggala",
+          short_name: "SIM-BIMTEK",
+          start_url: ".",
+          display: "standalone",
+          background_color: "#3D1C9E",
+          theme_color: "#3D1C9E",
+          icons: [
+            {
+              src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%233D1C9E'/%3E%3Ctext x='50' y='64' font-family='Arial' font-size='44' font-weight='bold' fill='white' text-anchor='middle'%3ESB%3C/text%3E%3C/svg%3E",
+              sizes: "192x192",
+              type: "image/svg+xml"
+            }
+          ]
+        };
+        const manifestUri = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifestObj));
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = manifestUri;
+        document.head.appendChild(link);
+
+        if ("serviceWorker" in navigator) {
+          const swCode = `
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => self.clients.claim());
+            self.addEventListener('fetch', (e) => {
+              e.respondWith(fetch(e.request).catch(() => new Response('Offline mode')));
+            });
+          `;
+          const blob = new Blob([swCode], { type: "application/javascript" });
+          const swUrl = URL.createObjectURL(blob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (err) {
+        console.warn("PWA init skipped:", err);
+      }
+    })();
+
+    // =========================================================================
+    // 3. STATE GLOBAL APLIKASI
+    // =========================================================================
+    const DEFAULT_BANNER_SVG = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260">
+        <defs>
+          <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0284C7"/>
+            <stop offset="50%" stop-color="#1D4ED8"/>
+            <stop offset="100%" stop-color="#1E3A8A"/>
+          </linearGradient>
+          <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#FACC15"/>
+            <stop offset="100%" stop-color="#EAB308"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="260" fill="url(#bgGrad)"/>
+        <path d="M0,210 Q250,150 500,220 T800,190 L800,260 L0,260 Z" fill="#FACC15" opacity="0.9"/>
+        <path d="M0,228 Q260,175 520,235 T800,205 L800,260 L0,260 Z" fill="#FFFFFF"/>
+        <circle cx="400" cy="48" r="26" fill="#FFFFFF" opacity="0.95"/>
+        <text x="400" y="54" font-family="Arial" font-size="14" font-weight="bold" fill="#1E3A8A" text-anchor="middle">DONGGALA</text>
+        <text x="400" y="102" font-family="Arial, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.5">DINAS PENDIDIKAN, PEMUDA DAN OLAHRAGA</text>
+        <text x="400" y="130" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#FDE047" text-anchor="middle">KABUPATEN DONGGALA</text>
+        <rect x="240" y="148" width="320" height="32" rx="16" fill="url(#goldGrad)"/>
+        <text x="400" y="169" font-family="Arial, sans-serif" font-size="15" font-weight="800" fill="#1E3A8A" text-anchor="middle">KARTU TANDA PESERTA BIMTEK</text>
+      </svg>
+    `)}`;
+
+    const DEFAULT_AVATAR_SVG = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 200">
+        <rect width="150" height="200" fill="#E2E8F0"/>
+        <circle cx="75" cy="70" r="32" fill="#94A3B8"/>
+        <path d="M22,190 C22,142 45,118 75,118 C105,118 128,142 128,190 Z" fill="#94A3B8"/>
+      </svg>
+    `)}`;
+
+    const state = {
+      isAdmin: false,
+      adminEmail: "",
+      activeTab: "peserta_form", // 'peserta_form' | 'admin_dashboard' | 'admin_import' | 'admin_idcard' | 'admin_settings'
+      loading: false,
+      toast: null, // { type: 'success' | 'error' | 'info', message: string }
+      showLoginModal: false,
+      previewBiodataModal: null, // objek peserta untuk pratinjau PDF
+      selectedPesertaId: "",
+      draftPhotoBase64: "", // menyimpan foto sementara saat mengisi formulir
+      searchQuery: "",
+      filterStatus: "all", // 'all' | 'submitted' | 'pending'
+      // Pengaturan ID Card (Default 3R: 8.9 cm x 12.7 cm -> 4 kartu muat dalam 1 kertas A4)
+      idCardConfig: {
+        widthCm: 8.9,
+        heightCm: 12.7,
+        selectMode: "all", // 'all' | 'submitted' | 'custom'
+        selectedIds: []
+      },
+      // Data Kegiatan
+      kegiatan: IS_PREVIEW ? {
+        id: "keg-preview-1",
+        nama_kegiatan: "PELATIHAN PENGOLAHAN KINERJA UNTUK KEPALA SEKOLAH SE-KABUPATEN DONGGALA",
+        waktu_pelaksanaan: "SABTU - SENIN, 12-14 DESEMBER 2026",
+        tempat_pelaksanaan: "Ruang Kasiromu",
+        kode_pos: "94351",
+        revisi: "00",
+        tanggal_terbit: "12-12-2026",
+        banner_url: DEFAULT_BANNER_SVG
+      } : {
+        id: null,
+        nama_kegiatan: "",
+        waktu_pelaksanaan: "",
+        tempat_pelaksanaan: "",
+        kode_pos: "94351",
+        revisi: "00",
+        tanggal_terbit: "",
+        banner_url: DEFAULT_BANNER_SVG
+      },
+      // Data Peserta (Maksimal 2 dummy saat IS_PREVIEW = true, kosong [] saat IS_PREVIEW = false)
+      pesertaList: IS_PREVIEW ? [
+        {
+          id: "p-preview-1",
+          peran: "Peserta",
+          nama: "IRFAN",
+          nip: "198410302025211039",
+          pangkat_golongan: "IX / Penata Muda",
+          tempat_lahir: "LIMBORO",
+          tanggal_lahir: "1984-10-30",
+          jenis_kelamin: "Laki-laki",
+          agama: "Islam",
+          jurusan: "SMA",
+          pendidikan_terakhir: "SMA",
+          alamat_rumah: "Jl. Trans Sulawesi",
+          email: "irfanlarasta@gmail.com",
+          npwp: "7203273010840002",
+          no_hp: "083841070139",
+          jabatan: "OPERATOR LAYANAN OPERASIONAL",
+          instansi: "SDN 5 Banawa Tengah",
+          alamat_instansi: "Jl. A.W. Maluku",
+          kecamatan: "Banawa Tengah",
+          kabupaten_kota: "Donggala",
+          foto_base64: DEFAULT_AVATAR_SVG,
+          ttd_base64: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="80"><path d="M20,60 Q45,10 60,55 T110,45 Q135,20 155,58 T200,40" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/></svg>`),
+          is_locked: true,
+          submitted_at: "2026-12-12T08:30:00.000Z"
+        },
+        {
+          id: "p-preview-2",
+          peran: "Peserta",
+          nama: "SITI RAHMAWATI, S.Pd",
+          nip: "198805142019032008",
+          pangkat_golongan: "Penata Muda Tk. I / III.b",
+          tempat_lahir: "Donggala",
+          tanggal_lahir: "1988-05-14",
+          jenis_kelamin: "Perempuan",
+          agama: "Islam",
+          jurusan: "Pendidikan Bahasa Indonesia",
+          pendidikan_terakhir: "S1",
+          alamat_rumah: "Kel. Gunung Bale, Kec. Banawa",
+          email: "sitirahmawati.donggala@gmail.com",
+          npwp: "7203115405880001",
+          no_hp: "085241122334",
+          jabatan: "Kepala Sekolah",
+          instansi: "SMPN 1 Banawa",
+          alamat_instansi: "Jl. Jenderal Sudirman No. 12",
+          kecamatan: "Banawa",
+          kabupaten_kota: "Donggala",
+          foto_base64: "",
+          ttd_base64: "",
+          is_locked: false,
+          submitted_at: null
+        }
+      ] : []
+    };
+
+    // =========================================================================
+    // 4. HELPER FUNCTIONS (TOAST, FORMAT TANGGAL, KOMPRESI FOTO)
+    // =========================================================================
+    function showToast(message, type = "info") {
+      state.toast = { message, type };
+      renderApp();
+      setTimeout(() => {
+        if (state.toast && state.toast.message === message) {
+          state.toast = null;
+          renderApp();
+        }
+      }, 4200);
+    }
+
+    function formatTanggalIndo(dateStr) {
+      if (!dateStr) return "-";
+      const months = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+      if (/^\d{2}-\d{2}-\d{4}$/.test(dateStr)) {
+        const [d, m, y] = dateStr.split("-");
+        const mIdx = parseInt(m, 10) - 1;
+        return `${parseInt(d, 10)} ${months[mIdx] || m} ${y}`;
+      }
+      const parts = dateStr.split("T")[0].split("-");
+      if (parts.length === 3 && parts[0].length === 4) {
+        const y = parts[0];
+        const mIdx = parseInt(parts[1], 10) - 1;
+        const d = parseInt(parts[2], 10);
+        return `${d} ${months[mIdx] || parts[1]} ${y}`;
+      }
+      return dateStr;
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Kompres & crop otomatis foto ke rasio 3:4 (360x480px) agar ringan & rapi di Formulir/ID Card
+    function compressPhotoFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const targetW = 360;
+            const targetH = 480;
+            const canvas = document.createElement("canvas");
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext("2d");
+
+            // Center crop agar rasio 3:4 tidak gepeng
+            const targetRatio = targetW / targetH;
+            const srcRatio = img.width / img.height;
+            let sx = 0, sy = 0, sWidth = img.width, sHeight = img.height;
+
+            if (srcRatio > targetRatio) {
+              sWidth = img.height * targetRatio;
+              sx = (img.width - sWidth) / 2;
+            } else {
+              sHeight = img.width / targetRatio;
+              sy = (img.height - sHeight) / 2;
+            }
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, targetW, targetH);
+            resolve(canvas.toDataURL("image/jpeg", 0.82));
+          };
+          img.onerror = () => reject(new Error("File gambar tidak valid."));
+          img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error("Gagal membaca file foto."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 5. OPERASI DATA (SUPABASE REAL-TIME vs PREVIEW STATE)
+    // =========================================================================
+    async function initDataLayer() {
+      if (IS_PREVIEW) {
+        renderApp();
+        return;
+      }
+
+      state.loading = true;
+      renderApp();
+
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (sessionData?.session?.user) {
+          state.isAdmin = true;
+          state.adminEmail = sessionData.session.user.email || "Admin";
+          state.activeTab = "admin_dashboard";
+        }
+
+        const { data: kegData, error: kegErr } = await supabase
+          .from("kegiatan_settings")
+          .select("*")
+          .limit(1)
+          .maybeSingle();
+
+        if (!kegErr && kegData) {
+          state.kegiatan = {
+            ...state.kegiatan,
+            ...kegData,
+            banner_url: kegData.banner_url || DEFAULT_BANNER_SVG
+          };
+        }
+
+        await fetchPesertaSupabase();
+      } catch (err) {
+        console.error("Error init Supabase:", err);
+        showToast("Gagal memuat data dari Supabase. Periksa koneksi & URL/Key.", "error");
+      } finally {
+        state.loading = false;
+        renderApp();
+      }
+    }
+
+    async function fetchPesertaSupabase() {
+      if (IS_PREVIEW) return;
+      const { data, error } = await supabase
+        .from("peserta_bimtek")
+        .select("*")
+        .order("nama", { ascending: true });
+
+      if (error) {
+        showToast("Gagal mengambil daftar peserta: " + error.message, "error");
+        return;
+      }
+      state.pesertaList = data || [];
+    }
+
+    async function handleAdminLogin(email, password) {
+      if (IS_PREVIEW) {
+        state.isAdmin = true;
+        state.adminEmail = email || "admin.preview@donggalakab.go.id";
+        state.showLoginModal = false;
+        state.activeTab = "admin_dashboard";
+        showToast("Berhasil masuk sebagai Admin (Mode Preview).", "success");
+        return;
+      }
+
+      state.loading = true;
+      renderApp();
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        state.isAdmin = true;
+        state.adminEmail = data.user.email;
+        state.showLoginModal = false;
+        state.activeTab = "admin_dashboard";
+        await fetchPesertaSupabase();
+        showToast("Login Admin berhasil!", "success");
+      } catch (err) {
+        showToast("Login gagal: " + (err.message || "Email atau password salah"), "error");
+      } finally {
+        state.loading = false;
+        renderApp();
+      }
+    }
+
+    async function handleAdminLogout() {
+      if (!IS_PREVIEW && supabase) {
+        await supabase.auth.signOut();
+      }
+      state.isAdmin = false;
+      state.adminEmail = "";
+      state.activeTab = "peserta_form";
+      showToast("Anda telah keluar dari sesi Admin.", "info");
+    }
+
+    async function submitBiodataPeserta(pesertaId, payload) {
+      const updatedFields = {
+        ...payload,
+        is_locked: true,
+        submitted_at: new Date().toISOString()
+      };
+
+      if (IS_PREVIEW) {
+        const idx = state.pesertaList.findIndex(p => p.id === pesertaId);
+        if (idx !== -1) {
+          state.pesertaList[idx] = { ...state.pesertaList[idx], ...updatedFields };
+          state.previewBiodataModal = state.pesertaList[idx];
+        }
+        state.draftPhotoBase64 = "";
+        showToast("Biodata & Foto berhasil dikirim dan dikunci! Silakan cetak/unduh bukti formulir.", "success");
+        return;
+      }
+
+      state.loading = true;
+      renderApp();
+      try {
+        const { data, error } = await supabase
+          .from("peserta_bimtek")
+          .update(updatedFields)
+          .eq("id", pesertaId)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        state.draftPhotoBase64 = "";
+        await fetchPesertaSupabase();
+        state.previewBiodataModal = data;
+        showToast("Biodata & Foto berhasil dikirim ke server dan terkunci!", "success");
+      } catch (err) {
+        showToast("Gagal mengirim biodata: " + err.message, "error");
+      } finally {
+        state.loading = false;
+        renderApp();
+      }
+    }
+
+    async function toggleLockPeserta(pesertaId, newLockStatus) {
+      if (IS_PREVIEW) {
+        const idx = state.pesertaList.findIndex(p => p.id === pesertaId);
+        if (idx !== -1) {
+          state.pesertaList[idx].is_locked = newLockStatus;
+        }
+        showToast(
+          newLockStatus
+            ? "Data peserta dikunci kembali."
+            : "Kunci dibuka! Peserta kini diizinkan mengirim ulang/memperbaiki data.",
+          "success"
+        );
+        return;
+      }
+
+      state.loading = true;
+      renderApp();
+      try {
+        const { error } = await supabase
+          .from("peserta_bimtek")
+          .update({ is_locked: newLockStatus })
+          .eq("id", pesertaId);
+
+        if (error) throw error;
+        await fetchPesertaSupabase();
+        showToast(
+          newLockStatus
+            ? "Data peserta dikunci kembali."
+            : "Persetujuan diberikan! Kunci peserta berhasil dibuka.",
+          "success"
+        );
+      } catch (err) {
+        showToast("Gagal mengubah status kunci: " + err.message, "error");
+      } finally {
+        state.loading = false;
+        renderApp();
+      }
+    }
+
+    async function addPesertaBatch(rows) {
+      if (!rows || rows.length === 0) return;
+
+      const cleanRows = rows.map(r => ({
+        peran: r.peran || "Peserta",
+        nama: String(r.nama || "").trim(),
+        nip: String(r.nip || "").trim(),
+        pangkat_golongan: String(r.pangkat_golongan || "").trim(),
+        tempat_lahir: String(r.tempat_lahir || "").trim(),
+        tanggal_lahir: r.tanggal_lahir || null,
+        jenis_kelamin: String(r.jenis_kelamin || "").trim(),
+        agama: String(r.agama || "").trim(),
+        jurusan: String(r.jurusan || "").trim(),
+        pendidikan_terakhir: String(r.pendidikan_terakhir || "").trim(),
+        alamat_rumah: String(r.alamat_rumah || "").trim(),
+        email: String(r.email || "").trim(),
+        npwp: String(r.npwp || "").trim(),
+        no_hp: String(r.no_hp || "").trim(),
+        jabatan: String(r.jabatan || "").trim(),
+        instansi: String(r.instansi || "").trim(),
+        alamat_instansi: String(r.alamat_instansi || "").trim(),
+        kecamatan: String(r.kecamatan || "").trim(),
+        kabupaten_kota: String(r.kabupaten_kota || "Donggala").trim(),
+        foto_base64: "",
+        is_locked: false
+      })).filter(r => r.nama.length > 0);
+
+      if (cleanRows.length === 0) {
+        showToast("Tidak ada baris dengan Nama valid ditemukan.", "error");
+        return;
+      }
+
+      if (IS_PREVIEW) {
+        cleanRows.forEach((item, i) => {
+          state.pesertaList.push({
+            ...item,
+            id: "p-local-" + Date.now() + "-" + i,
+            ttd_base64: "",
+            submitted_at: null
+          });
+        });
+        showToast(`${cleanRows.length} peserta berhasil ditambahkan (Mode Preview).`, "success");
+        return;
+      }
+
+      state.loading = true;
+      renderApp();
+      try {
+        const { error } = await supabase.from("peserta_bimtek").insert(cleanRows);
+        if (error) throw error;
+        await fetchPesertaSupabase();
+        showToast(`${cleanRows.length} peserta berhasil diimpor ke database!`, "success");
+      } catch (err) {
+        showToast("Gagal impor data peserta: " + err.message, "error");
+      } finally {
+        state.loading = false;
+        renderApp();
+      }
+    }
+
+    async function deletePeserta(pesertaId) {
+      if (IS_PREVIEW) {
+        state.pesertaList = state.pesertaList.filter(p => p.id !== pesertaId);
+        showToast("Peserta dihapus dari daftar.", "info");
+        return;
+      }
+
+      state.loading = true;
+      renderApp();
+      try {
+        const { error } = await supabase.from("peserta_bimtek").delete().eq("id", pesertaId);
+        if (error) throw error;
+        await fetchPesertaSupabase();
+        showToast("Data peserta berhasil dihapus.", "info");
+      } catch (err) {
+        showToast("Gagal menghapus peserta: " + err.message, "error");
+      } finally {
+        state.loading = false;
+        renderApp();
+      }
+    }
+
+    async function saveKegiatanSettings(newSettings) {
+      if (IS_PREVIEW) {
+        state.kegiatan = { ...state.kegiatan, ...newSettings };
+        showToast("Pengaturan kegiatan berhasil disimpan (Mode Preview).", "success");
+        return;
+      }
+
+      state.loading = true;
+      renderApp();
+      try {
+        const payload = {
+          nama_kegiatan: newSettings.nama_kegiatan,
+          waktu_pelaksanaan: newSettings.waktu_pelaksanaan,
+          tempat_pelaksanaan: newSettings.tempat_pelaksanaan,
+          kode_pos: newSettings.kode_pos,
+          revisi: newSettings.revisi,
+          tanggal_terbit: newSettings.tanggal_terbit,
+          banner_url: newSettings.banner_url,
+          updated_at: new Date().toISOString()
+        };
+
+        if (state.kegiatan.id) {
+          const { data, error } = await supabase
+            .from("kegiatan_settings")
+            .update(payload)
+            .eq("id", state.kegiatan.id)
+            .select()
+            .single();
+          if (error) throw error;
+          state.kegiatan = data;
+        } else {
+          const { data, error } = await supabase
+            .from("kegiatan_settings")
+            .insert([payload])
+            .select()
+            .single();
+          if (error) throw error;
+          state.kegiatan = data;
+        }
+        showToast("Pengaturan kegiatan & kop formulir berhasil diperbarui!", "success");
+      } catch (err) {
+        showToast("Gagal menyimpan pengaturan: " + err.message, "error");
+      } finally {
+        state.loading = false;
+        renderApp();
+      }
+    }
+
+    // =========================================================================
+    // 6. KOMPONEN DOKUMEN BIODATA RESMI (19 POIN + PAS FOTO 3x4)
+    // =========================================================================
+    function generateOfficialBiodataHTML(peserta) {
+      const k = state.kegiatan;
+      const tglTerbitFormatted = formatTanggalIndo(k.tanggal_terbit || new Date().toISOString().split("T")[0]);
+      const tglLahirFormatted = formatTanggalIndo(peserta.tanggal_lahir);
+
+      const rows = [
+        ["1", "Peran / Datang Sebagai", peserta.peran || "Peserta"],
+        ["2", "NAMA", `<strong style="text-transform:uppercase;">${escapeHTML(peserta.nama)}</strong>`],
+        ["3", "NIP", escapeHTML(peserta.nip || "-")],
+        ["4", "Pangkat/Golongan", escapeHTML(peserta.pangkat_golongan || "-")],
+        ["5", "Tempat Lahir", escapeHTML(peserta.tempat_lahir || "-")],
+        ["6", "Tanggal Lahir", escapeHTML(tglLahirFormatted)],
+        ["7", "Jenis Kelamin", escapeHTML(peserta.jenis_kelamin || "-")],
+        ["8", "Agama", escapeHTML(peserta.agama || "-")],
+        ["9", "Jurusan", escapeHTML(peserta.jurusan || "-")],
+        ["10", "Pendidikan Terakhir", escapeHTML(peserta.pendidikan_terakhir || "-")],
+        ["11", "Alamat Rumah", escapeHTML(peserta.alamat_rumah || "-")],
+        ["12", "Alamat Email", escapeHTML(peserta.email || "-")],
+        ["13", "NPWP", escapeHTML(peserta.npwp || "-")],
+        ["14", "No. HP", escapeHTML(peserta.no_hp || "-")],
+        ["15", "Jabatan", escapeHTML(peserta.jabatan || "-")],
+        ["16", "Intansi / Sekolah", escapeHTML(peserta.instansi || "-")],
+        ["17", "Alamat Instansi/Sekolah", escapeHTML(peserta.alamat_instansi || "-")],
+        ["18", "Kecamatan", escapeHTML(peserta.kecamatan || "-")],
+        ["19", "Kabupaten/Kota", escapeHTML(peserta.kabupaten_kota || "Donggala")]
+      ];
+
+      return `
+        <div class="official-doc-paper" id="biodata-print-sheet">
+          <!-- KOP SURAT & METADATA -->
+          <table style="width:100%; border-collapse:collapse; border:1.5px solid #000;">
+            <tr>
+              <td style="width:14%; text-align:center; padding:6px; border-right:1.5px solid #000; vertical-align:middle;">
+                <svg width="54" height="62" viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M10,10 L90,10 L90,65 C90,90 50,108 50,108 C50,108 10,90 10,65 Z" fill="#ffffff" stroke="#000000" stroke-width="4"/>
+                  <circle cx="50" cy="45" r="18" fill="none" stroke="#000000" stroke-width="3"/>
+                  <path d="M32,75 L68,75 M38,83 L62,83" stroke="#000000" stroke-width="3"/>
+                  <text x="50" y="50" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">DONGGALA</text>
+                </svg>
+              </td>
+              <td style="width:58%; text-align:center; padding:6px 8px; border-right:1.5px solid #000; vertical-align:middle;">
+                <div style="font-size:13pt; font-weight:bold; letter-spacing:0.3px;">PEMERINTAH KABUPATEN DONGGALA</div>
+                <div style="font-size:12pt; font-weight:bold; margin-top:2px;">DINAS PENDIDIKAN, PEMUDA DAN OLAHRAGA</div>
+                <div style="font-size:9.5pt; font-style:italic; margin-top:3px;">Alamat: Jalan Jati Kelurahan Gunung Bale, Donggala</div>
+                <div style="border-top:1.5px solid #000; margin-top:6px; padding-top:5px; font-size:12pt; font-weight:bold; letter-spacing:0.5px;">
+                  FORMULIR<br/>BIODATA PESERTA
+                </div>
+              </td>
+              <td style="width:28%; padding:0; vertical-align:top; font-size:9.5pt;">
+                <table style="width:100%; border-collapse:collapse;">
+                  <tr>
+                    <td style="border-bottom:1px solid #000; border-right:1px solid #000; padding:4px 6px;">Kode Pos</td>
+                    <td style="border-bottom:1px solid #000; padding:4px 6px; font-weight:bold;">${escapeHTML(k.kode_pos || "94351")}</td>
+                  </tr>
+                  <tr>
+                    <td style="border-bottom:1px solid #000; border-right:1px solid #000; padding:4px 6px;">Revisi</td>
+                    <td style="border-bottom:1px solid #000; padding:4px 6px;">${escapeHTML(k.revisi || "00")}</td>
+                  </tr>
+                  <tr>
+                    <td style="border-bottom:1px solid #000; border-right:1px solid #000; padding:4px 6px;">Tgl Terbit</td>
+                    <td style="border-bottom:1px solid #000; padding:4px 6px;">${escapeHTML(k.tanggal_terbit || "12-12-2026")}</td>
+                  </tr>
+                  <tr>
+                    <td style="border-right:1px solid #000; padding:4px 6px;">Halaman</td>
+                    <td style="padding:4px 6px;">1 dari 1</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+
+          <!-- INFORMASI KEGIATAN -->
+          <table style="width:100%; border-collapse:collapse; margin-top:10px; font-size:10.5pt;">
+            <tr>
+              <td style="width:26%; padding:3px 4px; vertical-align:top; font-weight:bold;">Nama Kegiatan</td>
+              <td style="width:2%; padding:3px 2px; vertical-align:top;">:</td>
+              <td style="width:72%; padding:3px 4px; vertical-align:top; font-weight:bold; text-transform:uppercase;">${escapeHTML(k.nama_kegiatan || "-")}</td>
+            </tr>
+            <tr>
+              <td style="padding:3px 4px; vertical-align:top; font-weight:bold;">Waktu Pelaksanaan</td>
+              <td style="padding:3px 2px; vertical-align:top;">:</td>
+              <td style="padding:3px 4px; vertical-align:top; text-transform:uppercase;">${escapeHTML(k.waktu_pelaksanaan || "-")}</td>
+            </tr>
+            <tr>
+              <td style="padding:3px 4px; vertical-align:top; font-weight:bold;">Tempat Pelaksanaan</td>
+              <td style="padding:3px 2px; vertical-align:top;">:</td>
+              <td style="padding:3px 4px; vertical-align:top;">${escapeHTML(k.tempat_pelaksanaan || "-")}</td>
+            </tr>
+          </table>
+
+          <div style="border-top:1.5px solid #000; margin:8px 0 10px 0;"></div>
+
+          <!-- TABEL 19 POIN BIODATA PESERTA -->
+          <table style="width:100%; border-collapse:collapse; font-size:10.5pt;">
+            ${rows.map(([no, label, val]) => `
+              <tr>
+                <td style="width:5%; padding:3.5px 4px; vertical-align:top;">${no}</td>
+                <td style="width:31%; padding:3.5px 4px; vertical-align:top;">${label}</td>
+                <td style="width:2%; padding:3.5px 2px; vertical-align:top;">:</td>
+                <td style="width:62%; padding:3.5px 4px; vertical-align:top;">${val}</td>
+              </tr>
+            `).join("")}
+          </table>
+
+          <!-- BAGIAN BAWAH: PAS FOTO 3x4 CM (KIRI) & TANDA TANGAN PESERTA (KANAN) -->
+          <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:flex-end; padding:0 8px;">
+            <!-- Kotak Pas Foto 3x4 cm -->
+            <div style="width:30mm; height:40mm; border:1px solid #000; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#f8fafc;">
+              ${peserta.foto_base64
+                ? `<img src="${peserta.foto_base64}" alt="Pas Foto Peserta" style="width:100%; height:100%; object-fit:cover;" />`
+                : `<div style="text-align:center; font-size:9pt; color:#555;">Pas Foto<br/>3 x 4</div>`
+              }
+            </div>
+
+            <!-- Kolom Tanda Tangan -->
+            <div style="width:46%; text-align:left; font-size:10.5pt;">
+              <div>Donggala, ${escapeHTML(tglTerbitFormatted)}</div>
+              <div>Peserta Kegiatan,</div>
+              <div style="height:66px; display:flex; align-items:center; justify-content:flex-start; margin:4px 0;">
+                ${peserta.ttd_base64
+                  ? `<img src="${peserta.ttd_base64}" alt="Tanda Tangan" style="max-height:62px; max-width:210px; object-fit:contain;" />`
+                  : `<div style="height:58px;"></div>`
+                }
+              </div>
+              <div style="font-weight:bold; text-decoration:underline; text-transform:uppercase;">${escapeHTML(peserta.nama)}</div>
+              <div>NIP. ${escapeHTML(peserta.nip || "-")}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. FUNGSI CETAK NATIVE & UNDUH PDF
+    // =========================================================================
+    function triggerPrintHTML(htmlContent) {
+      const printArea = document.getElementById("print-area-container");
+      printArea.innerHTML = htmlContent;
+      printArea.classList.remove("hidden");
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          printArea.classList.add("hidden");
+          printArea.innerHTML = "";
+        }, 500);
+      }, 250);
+    }
+
+    function downloadBiodataPDF(peserta) {
+      const tempDiv = document.createElement("div");
+      tempDiv.innerHTML = generateOfficialBiodataHTML(peserta);
+      const element = tempDiv.firstElementChild;
+      element.style.boxShadow = "none";
+
+      const opt = {
+        margin: [4, 4, 4, 4],
+        filename: `Biodata_Bimtek_${(peserta.nama || "Peserta").replace(/[^a-zA-Z0-9]/g, "_")}.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+      };
+
+      showToast("Menyiapkan unduhan PDF Biodata...", "info");
+      html2pdf().set(opt).from(element).save().then(() => {
+        showToast("PDF Biodata berhasil diunduh!", "success");
+      }).catch(() => {
+        triggerPrintHTML(generateOfficialBiodataHTML(peserta));
+      });
+    }
+
+    // =========================================================================
+    // 8. RENDER VIEW: HALAMAN PESERTA (ISI BIODATA + UPLOAD FOTO)
+    // =========================================================================
+    function renderPesertaFormView() {
+      const selected = state.pesertaList.find(p => p.id === state.selectedPesertaId) || null;
+      const k = state.kegiatan;
+      const currentPhoto = state.draftPhotoBase64 || (selected ? selected.foto_base64 : "") || "";
+
+      return `
+        <div class="max-w-4xl mx-auto space-y-6 pb-24 md:pb-10">
+          <!-- Banner Header Kegiatan -->
+          <div class="bg-white rounded-3xl p-6 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)] border border-slate-100 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-[#563BFF]/10 to-[#46A5F6]/10 rounded-bl-full pointer-events-none"></div>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#EFEAFF] text-[#563BFF] mb-2">
+                  <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+                  FORMULIR BIODATA PESERTA BIMTEK
+                </span>
+                <h2 class="text-lg md:text-xl font-extrabold text-[#1E2022] leading-snug uppercase">
+                  ${escapeHTML(k.nama_kegiatan || "KEGIATAN BIMBINGAN TEKNIS DISDIKPORA DONGGALA")}
+                </h2>
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-1 mt-2 text-xs md:text-sm text-slate-600 font-medium">
+                  <span class="inline-flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-4 h-4 text-[#563BFF]"></i>
+                    ${escapeHTML(k.waktu_pelaksanaan || "-")}
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <i data-lucide="map-pin" class="w-4 h-4 text-[#2BC17B]"></i>
+                    ${escapeHTML(k.tempat_pelaksanaan || "-")}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Langkah 1: Pilih Nama Peserta dari Daftar Panitia -->
+          <div class="bg-white rounded-3xl p-6 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)]">
+            <label class="block text-sm font-bold text-[#1E2022] mb-2">
+              1. Pilih Nama Anda dari Daftar Peserta Terdaftar <span class="text-red-500">*</span>
+            </label>
+            <p class="text-xs text-slate-500 mb-3">
+              Silakan cari dan pilih nama Anda yang telah diunggah oleh Panitia/Admin. Jika nama belum tersedia, hubungi Admin.
+            </p>
+            <div class="relative">
+              <select id="select-peserta-dropdown" class="w-full rounded-2xl bg-[#F4F5FA] border border-slate-200 px-4 py-3.5 text-sm font-semibold text-[#1E2022] focus:outline-none focus:ring-2 focus:ring-[#563BFF] transition-all">
+                <option value="">-- Pilih Nama Anda (${state.pesertaList.length} Peserta Terdaftar) --</option>
+                ${state.pesertaList.map(p => `
+                  <option value="${escapeHTML(p.id)}" ${p.id === state.selectedPesertaId ? "selected" : ""}>
+                    ${escapeHTML(p.nama)} ${p.instansi ? `— ${escapeHTML(p.instansi)}` : ""} ${p.is_locked ? "🔒 (Sudah Terkirim)" : ""}
+                  </option>
+                `).join("")}
+              </select>
+            </div>
+          </div>
+
+          <!-- Kondisi Jika Belum Memilih Nama -->
+          ${!selected ? `
+            <div class="bg-white/80 backdrop-blur-md rounded-3xl p-10 text-center border border-dashed border-slate-300">
+              <div class="w-16 h-16 rounded-2xl bg-[#EFEAFF] text-[#563BFF] flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="user-check" class="w-8 h-8"></i>
+              </div>
+              <h3 class="text-base font-bold text-[#1E2022]">Silakan Pilih Nama Anda Terlebih Dahulu</h3>
+              <p class="text-xs text-slate-500 max-w-md mx-auto mt-1 leading-relaxed">
+                Formulir pengisian 19 poin biodata, unggah pas foto, dan tanda tangan digital akan terbuka otomatis setelah Anda memilih nama di atas.
+              </p>
+            </div>
+          ` : ""}
+
+          <!-- Kondisi Jika Data Sudah Terkunci (is_locked === true) -->
+          ${selected && selected.is_locked ? `
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 md:p-8 shadow-xl border-2 border-amber-300">
+              <div class="flex flex-col md:flex-row items-start md:items-center gap-4 pb-6 border-b border-slate-100">
+                <div class="w-16 h-20 rounded-2xl overflow-hidden border-2 border-amber-300 bg-slate-100 shrink-0">
+                  <img src="${selected.foto_base64 || DEFAULT_AVATAR_SVG}" alt="Foto Peserta" class="w-full h-full object-cover" />
+                </div>
+                <div class="flex-1">
+                  <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-700 mb-1">
+                    Data Terkunci (Anti Duplikasi)
+                  </span>
+                  <h3 class="text-lg font-extrabold text-[#1E2022]">
+                    Biodata Atas Nama "${escapeHTML(selected.nama)}" Sudah Terkirim!
+                  </h3>
+                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Sistem mengunci pengiriman ganda untuk mencegah duplikasi data. Peserta <strong>tidak dapat mengirim data 2 kali</strong> tanpa persetujuan Admin/Panitia. Jika terdapat kesalahan pengisian, silakan hubungi Panitia untuk membuka kunci data Anda.
+                  </p>
+                </div>
+              </div>
+
+              <div class="mt-6 flex flex-wrap items-center gap-3">
+                <button type="button" id="btn-preview-locked-pdf" class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#563BFF] hover:bg-[#3D1C9E] text-white text-sm font-bold shadow-lg shadow-[#563BFF]/25 transition-all">
+                  <i data-lucide="file-text" class="w-4 h-4"></i>
+                  Lihat & Cetak Ulang Bukti Biodata (PDF)
+                </button>
+                <button type="button" id="btn-download-locked-pdf" class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#2BC17B] hover:bg-emerald-600 text-white text-sm font-bold shadow-lg shadow-[#2BC17B]/25 transition-all">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  Unduh File PDF
+                </button>
+              </div>
+            </div>
+          ` : ""}
+
+          <!-- Kondisi Jika Data Terbuka (is_locked === false) -> Tampilkan Upload Foto + 19 Field Form -->
+          ${selected && !selected.is_locked ? `
+            <form id="form-biodata-peserta" class="bg-white rounded-3xl p-6 md:p-8 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)] space-y-6">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div>
+                  <h3 class="text-base md:text-lg font-extrabold text-[#1E2022]">2. Lengkapi Pas Foto & Biodata Peserta (19 Poin)</h3>
+                  <p class="text-xs text-slate-500">Pas foto akan otomatis tampil di Formulir Biodata PDF dan ID Card Peserta.</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#EFEAFF] text-[#563BFF]">Status: Terbuka</span>
+              </div>
+
+              <!-- UPLOAD PAS FOTO PESERTA (3x4) -->
+              <div class="bg-[#F4F5FA] rounded-2xl p-4 md:p-5 border border-slate-200/80 flex flex-col sm:flex-row items-center gap-5">
+                <div class="w-28 h-36 rounded-2xl bg-white border-2 border-dashed border-[#563BFF]/40 overflow-hidden flex items-center justify-center shrink-0 shadow-sm relative">
+                  ${currentPhoto
+                    ? `<img id="preview-peserta-foto" src="${currentPhoto}" alt="Preview Pas Foto" class="w-full h-full object-cover" />`
+                    : `<div class="text-center p-2 text-slate-400">
+                        <i data-lucide="camera" class="w-7 h-7 mx-auto mb-1 text-[#563BFF]"></i>
+                        <span class="text-[10px] font-bold block leading-tight">Pas Foto<br/>3 × 4</span>
+                      </div>`
+                  }
+                </div>
+
+                <div class="flex-1 text-center sm:text-left space-y-2">
+                  <div class="text-sm font-extrabold text-[#1E2022]">
+                    Pas Foto Formal Peserta (Rasio 3×4) <span class="text-red-500">*</span>
+                  </div>
+                  <p class="text-xs text-slate-500 leading-relaxed">
+                    Unggah foto wajah yang jelas (JPG/PNG). Sistem akan otomatis memotong ke rasio 3×4 dan mengompres ukurannya agar cepat saat dicetak pada Formulir PDF dan ID Card.
+                  </p>
+                  <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                    <label class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#563BFF] hover:bg-[#3D1C9E] text-white text-xs font-bold cursor-pointer shadow-sm transition-all">
+                      <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                      ${currentPhoto ? "Ganti Pas Foto" : "Pilih / Ambil Foto"}
+                      <input type="file" id="input-peserta-foto" accept="image/*" class="hidden" />
+                    </label>
+                    ${currentPhoto ? `
+                      <button type="button" id="btn-remove-peserta-foto" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition-all">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        Hapus Foto
+                      </button>
+                    ` : ""}
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 1. Peran / Datang Sebagai -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">1. Peran / Datang Sebagai *</label>
+                  <select name="peran" required class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#563BFF] focus:outline-none">
+                    ${["Peserta", "Narasumber", "Panitia", "Moderator"].map(role => `
+                      <option value="${role}" ${(selected.peran || "Peserta") === role ? "selected" : ""}>${role}</option>
+                    `).join("")}
+                  </select>
+                </div>
+
+                <!-- 2. Nama Lengkap -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">2. Nama Lengkap (Beserta Gelar) *</label>
+                  <input type="text" name="nama" required value="${escapeHTML(selected.nama)}" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 3. NIP -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">3. NIP (Isi "-" jika non-ASN)</label>
+                  <input type="text" name="nip" value="${escapeHTML(selected.nip || "")}" placeholder="Contoh: 198410302025211039" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 4. Pangkat / Golongan -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">4. Pangkat / Golongan</label>
+                  <input type="text" name="pangkat_golongan" value="${escapeHTML(selected.pangkat_golongan || "")}" placeholder="Contoh: Penata Tk. I / III.d" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 5. Tempat Lahir -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">5. Tempat Lahir *</label>
+                  <input type="text" name="tempat_lahir" required value="${escapeHTML(selected.tempat_lahir || "")}" placeholder="Contoh: Donggala" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 6. Tanggal Lahir -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">6. Tanggal Lahir *</label>
+                  <input type="date" name="tanggal_lahir" required value="${escapeHTML(selected.tanggal_lahir || "")}" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 7. Jenis Kelamin -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">7. Jenis Kelamin *</label>
+                  <select name="jenis_kelamin" required class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none">
+                    <option value="">-- Pilih Jenis Kelamin --</option>
+                    <option value="Laki-laki" ${selected.jenis_kelamin === "Laki-laki" ? "selected" : ""}>Laki-laki</option>
+                    <option value="Perempuan" ${selected.jenis_kelamin === "Perempuan" ? "selected" : ""}>Perempuan</option>
+                  </select>
+                </div>
+
+                <!-- 8. Agama -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">8. Agama *</label>
+                  <select name="agama" required class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none">
+                    <option value="">-- Pilih Agama --</option>
+                    ${["Islam", "Kristen", "Katolik", "Hindu", "Buddha", "Konghucu"].map(ag => `
+                      <option value="${ag}" ${selected.agama === ag ? "selected" : ""}>${ag}</option>
+                    `).join("")}
+                  </select>
+                </div>
+
+                <!-- 9. Jurusan -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">9. Jurusan *</label>
+                  <input type="text" name="jurusan" required value="${escapeHTML(selected.jurusan || "")}" placeholder="Contoh: Pendidikan Guru Sekolah Dasar" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 10. Pendidikan Terakhir -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">10. Pendidikan Terakhir *</label>
+                  <input type="text" name="pendidikan_terakhir" required value="${escapeHTML(selected.pendidikan_terakhir || "")}" placeholder="Contoh: S1 / S2 / SMA" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 11. Alamat Rumah -->
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">11. Alamat Rumah *</label>
+                  <input type="text" name="alamat_rumah" required value="${escapeHTML(selected.alamat_rumah || "")}" placeholder="Contoh: Jl. Trans Sulawesi, Kel. Gunung Bale" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 12. Alamat Email -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">12. Alamat Email *</label>
+                  <input type="email" name="email" required value="${escapeHTML(selected.email || "")}" placeholder="email@contoh.com" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 13. NPWP -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">13. NPWP</label>
+                  <input type="text" name="npwp" value="${escapeHTML(selected.npwp || "")}" placeholder="Nomor NPWP / NIK 16 digit" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 14. No. HP -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">14. No. HP / WhatsApp *</label>
+                  <input type="tel" name="no_hp" required value="${escapeHTML(selected.no_hp || "")}" placeholder="08xxxxxxxxxx" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 15. Jabatan -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">15. Jabatan *</label>
+                  <input type="text" name="jabatan" required value="${escapeHTML(selected.jabatan || "")}" placeholder="Contoh: Kepala Sekolah / Guru" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 16. Instansi / Sekolah -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">16. Instansi / Sekolah *</label>
+                  <input type="text" name="instansi" required value="${escapeHTML(selected.instansi || "")}" placeholder="Contoh: SDN 5 Banawa Tengah" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 17. Alamat Instansi / Sekolah -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">17. Alamat Instansi / Sekolah *</label>
+                  <input type="text" name="alamat_instansi" required value="${escapeHTML(selected.alamat_instansi || "")}" placeholder="Contoh: Jl. A.W. Maluku" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 18. Kecamatan -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">18. Kecamatan *</label>
+                  <input type="text" name="kecamatan" required value="${escapeHTML(selected.kecamatan || "")}" placeholder="Contoh: Banawa Tengah" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <!-- 19. Kabupaten / Kota -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">19. Kabupaten / Kota *</label>
+                  <input type="text" name="kabupaten_kota" required value="${escapeHTML(selected.kabupaten_kota || "Donggala")}" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+              </div>
+
+              <!-- Canvas Tanda Tangan Digital -->
+              <div class="pt-4 border-t border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                  <label class="block text-xs font-bold text-slate-700">
+                    Tanda Tangan Digital Peserta (Goreskan pada kotak di bawah) *
+                  </label>
+                  <button type="button" id="btn-clear-signature" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100 transition-all">
+                    <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                    Hapus / Ulangi TTD
+                  </button>
+                </div>
+                <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-[#F4F5FA] overflow-hidden relative">
+                  <canvas id="signature-pad" class="w-full h-44 block"></canvas>
+                  <div class="absolute bottom-2 right-3 text-[10px] text-slate-400 pointer-events-none">
+                    Gunakan jari (HP) atau mouse untuk menandatangani
+                  </div>
+                </div>
+              </div>
+
+              <!-- Peringatan Kunci & Tombol Kirim -->
+              <div class="bg-[#EFEAFF] rounded-2xl p-4 flex items-start gap-3">
+                <i data-lucide="shield-alert" class="w-5 h-5 text-[#563BFF] shrink-0 mt-0.5"></i>
+                <p class="text-xs text-[#3D1C9E] leading-relaxed">
+                  <strong>Perhatian:</strong> Setelah tombol <strong>Kirim Biodata</strong> ditekan, data Anda akan terkunci otomatis dan tidak dapat dikirim ulang tanpa persetujuan Admin/Panitia.
+                </p>
+              </div>
+
+              <div class="flex justify-end">
+                <button type="submit" class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-[#563BFF] hover:bg-[#3D1C9E] text-white text-sm font-extrabold shadow-xl shadow-[#563BFF]/30 transition-all">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                  Kirim Biodata & Kunci Data
+                </button>
+              </div>
+            </form>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. RENDER VIEW: ADMIN DASHBOARD & REKAP DATA
+    // =========================================================================
+    function renderAdminDashboardView() {
+      const total = state.pesertaList.length;
+      const submittedCount = state.pesertaList.filter(p => p.is_locked).length;
+      const pendingCount = total - submittedCount;
+      const pct = total > 0 ? Math.round((submittedCount / total) * 100) : 0;
+
+      const filtered = state.pesertaList.filter(p => {
+        const q = state.searchQuery.toLowerCase();
+        const matchQuery =
+          !q ||
+          (p.nama && p.nama.toLowerCase().includes(q)) ||
+          (p.nip && p.nip.toLowerCase().includes(q)) ||
+          (p.instansi && p.instansi.toLowerCase().includes(q)) ||
+          (p.kecamatan && p.kecamatan.toLowerCase().includes(q));
+
+        const matchStatus =
+          state.filterStatus === "all" ||
+          (state.filterStatus === "submitted" && p.is_locked) ||
+          (state.filterStatus === "pending" && !p.is_locked);
+
+        return matchQuery && matchStatus;
+      });
+
+      return `
+        <div class="space-y-6 pb-24 md:pb-10">
+          <!-- 4 Kartu KPI Solid Cerah -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="h-28 rounded-2xl bg-[#563BFF] p-5 text-white flex items-center justify-between shadow-lg shadow-[#563BFF]/20 hover:-translate-y-1 transition-all duration-200">
+              <div class="bg-white/20 p-3.5 rounded-xl">
+                <i data-lucide="users" class="w-7 h-7 text-white"></i>
+              </div>
+              <div class="text-right">
+                <div class="text-xs font-semibold text-white/85">Total Kuota Peserta</div>
+                <div class="text-3xl font-extrabold tracking-tight mt-1">${total}</div>
+              </div>
+            </div>
+
+            <div class="h-28 rounded-2xl bg-[#46A5F6] p-5 text-white flex items-center justify-between shadow-lg shadow-[#46A5F6]/20 hover:-translate-y-1 transition-all duration-200">
+              <div class="bg-white/20 p-3.5 rounded-xl">
+                <i data-lucide="check-circle-2" class="w-7 h-7 text-white"></i>
+              </div>
+              <div class="text-right">
+                <div class="text-xs font-semibold text-white/85">Sudah Mengisi (Terkunci)</div>
+                <div class="text-3xl font-extrabold tracking-tight mt-1">${submittedCount}</div>
+              </div>
+            </div>
+
+            <div class="h-28 rounded-2xl bg-[#2BC17B] p-5 text-white flex items-center justify-between shadow-lg shadow-[#2BC17B]/20 hover:-translate-y-1 transition-all duration-200">
+              <div class="bg-white/20 p-3.5 rounded-xl">
+                <i data-lucide="clock" class="w-7 h-7 text-white"></i>
+              </div>
+              <div class="text-right">
+                <div class="text-xs font-semibold text-white/85">Belum Mengisi</div>
+                <div class="text-3xl font-extrabold tracking-tight mt-1">${pendingCount}</div>
+              </div>
+            </div>
+
+            <div class="h-28 rounded-2xl bg-[#86D049] p-5 text-white flex items-center justify-between shadow-lg shadow-[#86D049]/20 hover:-translate-y-1 transition-all duration-200">
+              <div class="bg-white/20 p-3.5 rounded-xl">
+                <i data-lucide="pie-chart" class="w-7 h-7 text-white"></i>
+              </div>
+              <div class="text-right">
+                <div class="text-xs font-semibold text-white/85">Progres Kelengkapan</div>
+                <div class="text-3xl font-extrabold tracking-tight mt-1">${pct}%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabel Rekap Data Peserta -->
+          <div class="bg-white rounded-3xl p-6 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)]">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+              <div>
+                <h3 class="text-lg font-extrabold text-[#1E2022]">Rekap Biodata & Kontrol Persetujuan Edit</h3>
+                <p class="text-xs text-slate-500">Klik tombol <strong>Buka Kunci</strong> untuk mengizinkan peserta mengirim ulang/memperbaiki data.</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="relative">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="admin-search-input" value="${escapeHTML(state.searchQuery)}" placeholder="Cari nama, NIP, sekolah..." class="rounded-full bg-[#EAEBEF] pl-10 pr-4 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#563BFF] w-56" />
+                </div>
+
+                <select id="admin-filter-status" class="rounded-full bg-[#EAEBEF] px-4 py-2 text-xs font-bold text-slate-700 focus:outline-none">
+                  <option value="all" ${state.filterStatus === "all" ? "selected" : ""}>Semua Status (${total})</option>
+                  <option value="submitted" ${state.filterStatus === "submitted" ? "selected" : ""}>Sudah Terkunci (${submittedCount})</option>
+                  <option value="pending" ${state.filterStatus === "pending" ? "selected" : ""}>Belum Isi (${pendingCount})</option>
+                </select>
+
+                <button type="button" id="btn-export-excel" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2BC17B] hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition-all">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                  Export Excel
+                </button>
+              </div>
+            </div>
+
+            ${filtered.length === 0 ? `
+              <div class="py-12 text-center">
+                <div class="w-14 h-14 rounded-2xl bg-[#F4F5FA] text-slate-400 flex items-center justify-center mx-auto mb-3">
+                  <i data-lucide="inbox" class="w-7 h-7"></i>
+                </div>
+                <h4 class="text-sm font-bold text-slate-700">Belum Ada Data Peserta</h4>
+                <p class="text-xs text-slate-400 mt-1">Silakan unggah daftar peserta melalui menu <strong>Import & Kelola Peserta</strong>.</p>
+              </div>
+            ` : `
+              <div class="overflow-x-auto mt-4">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <th class="py-3 px-3">No</th>
+                      <th class="py-3 px-3">Peserta & NIP</th>
+                      <th class="py-3 px-3">Instansi / Sekolah</th>
+                      <th class="py-3 px-3">No. HP</th>
+                      <th class="py-3 px-3">Status</th>
+                      <th class="py-3 px-3 text-right">Aksi Formulir & Kunci</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs">
+                    ${filtered.map((p, idx) => `
+                      <tr class="hover:bg-[#F4F5FA]/70 transition-colors">
+                        <td class="py-3.5 px-3 font-bold text-slate-500">${idx + 1}</td>
+                        <td class="py-3.5 px-3">
+                          <div class="flex items-center gap-3">
+                            <img src="${p.foto_base64 || DEFAULT_AVATAR_SVG}" alt="Foto" class="w-9 h-11 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100" />
+                            <div>
+                              <div class="font-bold text-[#1E2022]">${escapeHTML(p.nama)}</div>
+                              <div class="text-[11px] text-slate-400">NIP. ${escapeHTML(p.nip || "-")} • ${escapeHTML(p.peran || "Peserta")}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="py-3.5 px-3">
+                          <div class="font-semibold text-slate-700">${escapeHTML(p.instansi || "-")}</div>
+                          <div class="text-[11px] text-slate-400">Kec. ${escapeHTML(p.kecamatan || "-")}</div>
+                        </td>
+                        <td class="py-3.5 px-3 font-medium text-slate-600">${escapeHTML(p.no_hp || "-")}</td>
+                        <td class="py-3.5 px-3">
+                          ${p.is_locked
+                            ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-600"><i data-lucide="lock" class="w-3 h-3"></i> Terkunci</span>`
+                            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-600"><i data-lucide="unlock" class="w-3 h-3"></i> Belum/Terbuka</span>`
+                          }
+                        </td>
+                        <td class="py-3.5 px-3 text-right space-x-1.5 whitespace-nowrap">
+                          <button type="button" data-action="preview-pdf" data-id="${escapeHTML(p.id)}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#EFEAFF] hover:bg-[#563BFF] text-[#563BFF] hover:text-white font-bold transition-all" title="Pratinjau & Cetak Biodata PDF">
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                            PDF
+                          </button>
+                          ${p.is_locked
+                            ? `<button type="button" data-action="unlock-peserta" data-id="${escapeHTML(p.id)}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-500 text-amber-800 hover:text-white font-bold transition-all" title="Setujui Kirim Ulang / Buka Kunci">
+                                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                                Buka Kunci
+                              </button>`
+                            : `<button type="button" data-action="lock-peserta" data-id="${escapeHTML(p.id)}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-700 text-slate-600 hover:text-white font-bold transition-all" title="Kunci Data Peserta">
+                                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                                Kunci
+                              </button>`
+                          }
+                        </td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. RENDER VIEW: IMPORT & KELOLA PESERTA
+    // =========================================================================
+    function renderAdminImportView() {
+      return `
+        <div class="space-y-6 pb-24 md:pb-10">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-3xl p-6 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-3 mb-4">
+                  <div class="w-12 h-12 rounded-2xl bg-[#EFEAFF] text-[#563BFF] flex items-center justify-center">
+                    <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-base font-extrabold text-[#1E2022]">Upload File Daftar Peserta (Excel/CSV)</h3>
+                    <p class="text-xs text-slate-500">Unggah daftar peserta agar namanya muncul di dropdown formulir.</p>
+                  </div>
+                </div>
+
+                <div class="bg-[#F4F5FA] rounded-2xl p-4 text-xs text-slate-600 space-y-1.5 mb-4">
+                  <div class="font-bold text-[#1E2022]">Format Kolom Excel (.xlsx / .xls / .csv):</div>
+                  <p>Gunakan header kolom: <code class="bg-white px-1.5 py-0.5 rounded font-bold text-[#563BFF]">Nama</code>, <code class="bg-white px-1.5 py-0.5 rounded">NIP</code>, <code class="bg-white px-1.5 py-0.5 rounded">Instansi</code>, <code class="bg-white px-1.5 py-0.5 rounded">Jabatan</code>, <code class="bg-white px-1.5 py-0.5 rounded">Kecamatan</code>, <code class="bg-white px-1.5 py-0.5 rounded">Peran</code>.</p>
+                </div>
+
+                <label class="block border-2 border-dashed border-[#563BFF]/40 hover:border-[#563BFF] bg-[#EFEAFF]/40 rounded-2xl p-6 text-center cursor-pointer transition-all">
+                  <i data-lucide="file-up" class="w-8 h-8 text-[#563BFF] mx-auto mb-2"></i>
+                  <span class="block text-sm font-bold text-[#3D1C9E]">Klik untuk Pilih File Excel / CSV</span>
+                  <span class="block text-[11px] text-slate-500 mt-1">Mendukung .xlsx, .xls, dan .csv</span>
+                  <input type="file" id="input-upload-excel" accept=".xlsx,.xls,.csv" class="hidden" />
+                </label>
+              </div>
+
+              <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-xs text-slate-500">Butuh contoh format file?</span>
+                <button type="button" id="btn-download-template-excel" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#EFEAFF] hover:bg-[#563BFF] text-[#563BFF] hover:text-white text-xs font-bold transition-all">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  Unduh Template Excel
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)]">
+              <div class="flex items-center gap-3 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-[#2BC17B] flex items-center justify-center">
+                  <i data-lucide="user-plus" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-extrabold text-[#1E2022]">Tambah Peserta Secara Manual</h3>
+                  <p class="text-xs text-slate-500">Tambahkan 1 nama peserta baru langsung ke daftar.</p>
+                </div>
+              </div>
+
+              <form id="form-add-single-peserta" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap *</label>
+                    <input type="text" name="nama" required placeholder="Nama & Gelar" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#563BFF]" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">NIP</label>
+                    <input type="text" name="nip" placeholder="NIP (Opsional)" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#563BFF]" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Instansi / Sekolah</label>
+                    <input type="text" name="instansi" placeholder="Contoh: SDN 1 Banawa" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#563BFF]" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Peran</label>
+                    <select name="peran" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#563BFF]">
+                      <option value="Peserta">Peserta</option>
+                      <option value="Narasumber">Narasumber</option>
+                      <option value="Panitia">Panitia</option>
+                      <option value="Moderator">Moderator</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="w-full mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#2BC17B] hover:bg-emerald-600 text-white text-xs font-extrabold shadow-md transition-all">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                  Simpan Peserta Baru
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Daftar Peserta Terdaftar & Hapus -->
+          <div class="bg-white rounded-3xl p-6 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)]">
+            <h3 class="text-base font-extrabold text-[#1E2022] mb-4">Daftar Seluruh Peserta Terdaftar (${state.pesertaList.length})</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-100 text-[11px] font-bold uppercase text-slate-400">
+                    <th class="py-2.5 px-3">No</th>
+                    <th class="py-2.5 px-3">Nama Peserta</th>
+                    <th class="py-2.5 px-3">NIP</th>
+                    <th class="py-2.5 px-3">Instansi / Sekolah</th>
+                    <th class="py-2.5 px-3">Status Kunci</th>
+                    <th class="py-2.5 px-3 text-right">Hapus</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${state.pesertaList.map((p, i) => `
+                    <tr class="hover:bg-[#F4F5FA]">
+                      <td class="py-2.5 px-3 font-bold text-slate-500">${i + 1}</td>
+                      <td class="py-2.5 px-3 font-bold text-[#1E2022]">${escapeHTML(p.nama)}</td>
+                      <td class="py-2.5 px-3 text-slate-600">${escapeHTML(p.nip || "-")}</td>
+                      <td class="py-2.5 px-3 text-slate-600">${escapeHTML(p.instansi || "-")}</td>
+                      <td class="py-2.5 px-3">
+                        ${p.is_locked
+                          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-bold text-[11px]">Sudah Kirim (Terkunci)</span>`
+                          : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-bold text-[11px]">Terbuka</span>`
+                        }
+                      </td>
+                      <td class="py-2.5 px-3 text-right">
+                        <button type="button" data-action="delete-peserta" data-id="${escapeHTML(p.id)}" class="p-1.5 rounded-xl bg-red-50 hover:bg-red-500 text-red-500 hover:text-white transition-all" title="Hapus Peserta">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. RENDER VIEW: CETAK ID CARD PESERTA (UKURAN 3R: 4 PER KERTAS A4 + FOTO)
+    // =========================================================================
+    function getFilteredIdCardPeserta() {
+      const mode = state.idCardConfig.selectMode;
+      if (mode === "submitted") {
+        return state.pesertaList.filter(p => p.is_locked);
+      }
+      if (mode === "custom") {
+        return state.pesertaList.filter(p => state.idCardConfig.selectedIds.includes(p.id));
+      }
+      return state.pesertaList;
+    }
+
+    function generateIdCardSheetsHTML(pesertaItems) {
+      const { widthCm, heightCm } = state.idCardConfig;
+      const bannerUrl = state.kegiatan.banner_url || DEFAULT_BANNER_SVG;
+      const kegName = state.kegiatan.nama_kegiatan || "BIMTEK DISDIKPORA DONGGALA";
+      const kegWaktu = state.kegiatan.waktu_pelaksanaan || "";
+      const kegTempat = state.kegiatan.tempat_pelaksanaan || "Donggala";
+
+      if (pesertaItems.length === 0) {
+        return `<div class="bg-white rounded-3xl p-10 text-center text-sm text-slate-500">Tidak ada peserta terpilih untuk dicetak ID Card.</div>`;
+      }
+
+      const chunks = [];
+      for (let i = 0; i < pesertaItems.length; i += 4) {
+        chunks.push(pesertaItems.slice(i, i + 4));
+      }
+
+      return chunks.map((group, pageIndex) => `
+        <div class="a4-idcard-sheet" data-sheet-page="${pageIndex + 1}">
+          ${group.map(p => `
+            <div class="idcard-item rounded-xl" style="width:${widthCm}cm; height:${heightCm}cm;">
+              <!-- Garis Bantu Potong (Crop Marks) -->
+              <span class="crop-mark-tl"></span>
+              <span class="crop-mark-tr"></span>
+              <span class="crop-mark-bl"></span>
+              <span class="crop-mark-br"></span>
+
+              <!-- Header Banner ID Card -->
+              <div style="width:100%; height:26%; position:relative; overflow:hidden; background:#1D4ED8; flex-shrink:0;">
+                <img src="${bannerUrl}" alt="Banner Kegiatan" style="width:100%; height:100%; object-fit:cover;" />
+                <div style="position:absolute; top:5px; left:50%; transform:translateX(-50%); width:28px; height:6px; border-radius:999px; background:#ffffff; box-shadow:inset 0 1px 2px rgba(0,0,0,0.4);"></div>
+              </div>
+
+              <!-- Pas Foto Peserta (Proporsi 3:4, menonjol di tengah atas) -->
+              <div style="display:flex; justify-content:center; margin-top:-26px; position:relative; z-index:10;">
+                <div style="width:2.35cm; height:3.0cm; border-radius:10px; border:3px solid #ffffff; overflow:hidden; background:#E2E8F0; box-shadow:0 4px 10px rgba(15,23,42,0.18);">
+                  <img src="${p.foto_base64 || DEFAULT_AVATAR_SVG}" alt="Foto Peserta" style="width:100%; height:100%; object-fit:cover;" />
+                </div>
+              </div>
+
+              <!-- Judul Kegiatan & Identitas Peserta -->
+              <div style="padding:4px 10px 6px 10px; text-align:center; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                <!-- Badge Peran -->
+                <div style="margin:2px auto 0 auto;">
+                  <span style="display:inline-block; padding:2px 12px; border-radius:999px; background:linear-gradient(90deg, #1D4ED8, #3D1C9E); color:#FACC15; font-size:7.5pt; font-weight:800; letter-spacing:0.8px; text-transform:uppercase;">
+                    ${escapeHTML(p.peran || "PESERTA")}
+                  </span>
+                </div>
+
+                <!-- Nama, NIP & Instansi -->
+                <div style="margin:2px 0;">
+                  <div style="font-size:10.5pt; font-weight:800; color:#0F172A; line-height:1.15; text-transform:uppercase;">
+                    ${escapeHTML(p.nama)}
+                  </div>
+                  <div style="font-size:7.5pt; font-weight:600; color:#475569; margin-top:1px;">
+                    NIP. ${escapeHTML(p.nip || "-")}
+                  </div>
+                  <div style="font-size:8pt; font-weight:700; color:#1D4ED8; margin-top:2px; line-height:1.15;">
+                    ${escapeHTML(p.instansi || "Kabupaten Donggala")}
+                  </div>
+                </div>
+
+                <!-- Nama Kegiatan Singkat -->
+                <div style="font-size:6.8pt; font-weight:700; color:#1E3A8A; line-height:1.2; text-transform:uppercase; border-top:1px solid #FACC15; padding-top:3px;">
+                  ${escapeHTML(kegName)}
+                </div>
+
+                <!-- QR Code & Footer Lokasi -->
+                <div style="display:flex; align-items:center; justify-content:space-between; background:#F1F5F9; border-radius:8px; padding:4px 7px; margin-top:3px; border:1px solid #E2E8F0;">
+                  <div style="text-align:left; font-size:6.5pt; color:#334155; line-height:1.25; max-width:70%;">
+                    <div style="font-weight:800; color:#0F172A;">DISDIKPORA DONGGALA</div>
+                    <div>${escapeHTML(kegTempat)}</div>
+                    <div style="color:#64748B;">${escapeHTML(kegWaktu)}</div>
+                  </div>
+                  <div class="qr-target" data-qr-text="BIMTEK-DONGGALA|${escapeHTML(p.id)}|${escapeHTML(p.nama)}|${escapeHTML(p.nip || "-")}" style="width:38px; height:38px; background:#fff; padding:2px; border-radius:4px; flex-shrink:0;"></div>
+                </div>
+              </div>
+
+              <!-- Garis Aksen Bawah -->
+              <div style="height:5px; width:100%; background:linear-gradient(90deg, #1D4ED8 0%, #FACC15 50%, #1D4ED8 100%); flex-shrink:0;"></div>
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+    }
+
+    function renderAdminIdCardView() {
+      const cfg = state.idCardConfig;
+      const targetPeserta = getFilteredIdCardPeserta();
+      const totalSheets = Math.ceil(targetPeserta.length / 4);
+
+      return `
+        <div class="space-y-6 pb-24 md:pb-10">
+          <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)] border border-slate-100">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#EFEAFF] text-[#563BFF] mb-1">
+                  <i data-lucide="id-card" class="w-3.5 h-3.5"></i>
+                  PRESET FOTO 3R (4 ID CARD PER LEMBAR A4)
+                </span>
+                <h3 class="text-lg font-extrabold text-[#1E2022]">Pengaturan Ukuran & Cetak ID Card Peserta</h3>
+                <p class="text-xs text-slate-500">Ukuran standar 3R (8,9 cm × 12,7 cm) otomatis ditata 4 kartu dalam 1 halaman kertas A4 lengkap dengan pas foto & garis bantu potong.</p>
+              </div>
+
+              <button type="button" id="btn-print-idcards" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#563BFF] hover:bg-[#3D1C9E] text-white text-sm font-extrabold shadow-lg shadow-[#563BFF]/25 transition-all">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                Cetak ID Card A4 (${targetPeserta.length} Kartu / ${totalSheets} Lembar)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Preset Ukuran Kartu</label>
+                <select id="select-idcard-preset" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-[#1E2022]">
+                  <option value="3r" ${cfg.widthCm === 8.9 && cfg.heightCm === 12.7 ? "selected" : ""}>Foto 3R (8.9 cm × 12.7 cm)</option>
+                  <option value="b4" ${cfg.widthCm === 9.5 && cfg.heightCm === 13.5 ? "selected" : ""}>Panitia B4 (9.5 cm × 13.5 cm)</option>
+                  <option value="b3" ${cfg.widthCm === 8.5 && cfg.heightCm === 12.0 ? "selected" : ""}>Standard B3 (8.5 cm × 12.0 cm)</option>
+                  <option value="custom" ${!((cfg.widthCm === 8.9 && cfg.heightCm === 12.7) || (cfg.widthCm === 9.5 && cfg.heightCm === 13.5) || (cfg.widthCm === 8.5 && cfg.heightCm === 12.0)) ? "selected" : ""}>Ukuran Kustom (cm)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Lebar ID Card (cm)</label>
+                <input type="number" step="0.1" min="5" max="10" id="input-idcard-width" value="${cfg.widthCm}" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-xs font-bold" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Tinggi ID Card (cm)</label>
+                <input type="number" step="0.1" min="7" max="14" id="input-idcard-height" value="${cfg.heightCm}" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-xs font-bold" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Peserta Dicetak</label>
+                <select id="select-idcard-filter" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-xs font-bold">
+                  <option value="all" ${cfg.selectMode === "all" ? "selected" : ""}>Semua Peserta (${state.pesertaList.length})</option>
+                  <option value="submitted" ${cfg.selectMode === "submitted" ? "selected" : ""}>Hanya Yang Sudah Isi (${state.pesertaList.filter(p => p.is_locked).length})</option>
+                  <option value="custom" ${cfg.selectMode === "custom" ? "selected" : ""}>Pilih Manual (${cfg.selectedIds.length})</option>
+                </select>
+              </div>
+            </div>
+
+            ${cfg.selectMode === "custom" ? `
+              <div class="mt-4 pt-4 border-t border-slate-100">
+                <div class="text-xs font-bold text-slate-700 mb-2">Centang Nama Peserta yang Akan Dicetak:</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-2 bg-[#F4F5FA] rounded-2xl">
+                  ${state.pesertaList.map(p => `
+                    <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+                      <input type="checkbox" class="chk-idcard-peserta rounded text-[#563BFF]" value="${escapeHTML(p.id)}" ${cfg.selectedIds.includes(p.id) ? "checked" : ""} />
+                      <span class="truncate">${escapeHTML(p.nama)}</span>
+                    </label>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+
+          <div class="overflow-x-auto py-2" id="idcard-preview-wrapper">
+            ${generateIdCardSheetsHTML(targetPeserta)}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 12. RENDER VIEW: PENGATURAN KEGIATAN & KOP FORMULIR
+    // =========================================================================
+    function renderAdminSettingsView() {
+      const k = state.kegiatan;
+      return `
+        <div class="max-w-3xl mx-auto space-y-6 pb-24 md:pb-10">
+          <div class="bg-white rounded-3xl p-6 md:p-8 shadow-[0_10px_30px_-5px_rgba(61,28,158,0.06)]">
+            <div class="flex items-center gap-3 pb-5 border-b border-slate-100">
+              <div class="w-12 h-12 rounded-2xl bg-[#EFEAFF] text-[#563BFF] flex items-center justify-center">
+                <i data-lucide="settings" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold text-[#1E2022]">Pengaturan Kegiatan, Kop Formulir & Banner ID Card</h3>
+                <p class="text-xs text-slate-500">Perubahan akan langsung diterapkan pada kop formulir PDF dan tampilan ID Card.</p>
+              </div>
+            </div>
+
+            <form id="form-kegiatan-settings" class="space-y-4 mt-6">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Kegiatan Bimtek *</label>
+                <textarea name="nama_kegiatan" rows="2" required class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm font-bold uppercase focus:ring-2 focus:ring-[#563BFF] focus:outline-none">${escapeHTML(k.nama_kegiatan || "")}</textarea>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Waktu Pelaksanaan *</label>
+                  <input type="text" name="waktu_pelaksanaan" required value="${escapeHTML(k.waktu_pelaksanaan || "")}" placeholder="Contoh: SABTU - SENIN, 12-14 DESEMBER 2026" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Tempat Pelaksanaan *</label>
+                  <input type="text" name="tempat_pelaksanaan" required value="${escapeHTML(k.tempat_pelaksanaan || "")}" placeholder="Contoh: Ruang Kasiromu" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode Pos (Kop Formulir)</label>
+                  <input type="text" name="kode_pos" value="${escapeHTML(k.kode_pos || "94351")}" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Nomor Revisi (Kop Formulir)</label>
+                  <input type="text" name="revisi" value="${escapeHTML(k.revisi || "00")}" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Terbit Dokumen</label>
+                  <input type="text" name="tanggal_terbit" value="${escapeHTML(k.tanggal_terbit || "12-12-2026")}" placeholder="DD-MM-YYYY" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Unggah Gambar Banner Header ID Card</label>
+                  <input type="file" id="input-banner-upload" accept="image/*" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3 py-2 text-xs" />
+                </div>
+              </div>
+
+              <div class="pt-2">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-bold text-slate-700">Pratinjau Header Banner ID Card:</span>
+                  <button type="button" id="btn-reset-banner" class="text-[11px] font-bold text-[#563BFF] hover:underline">Gunakan Banner Default Biru-Kuning</button>
+                </div>
+                <div class="rounded-2xl overflow-hidden border border-slate-200 h-32 bg-slate-100">
+                  <img id="preview-banner-img" src="${k.banner_url || DEFAULT_BANNER_SVG}" alt="Banner Preview" class="w-full h-full object-cover" />
+                </div>
+                <input type="hidden" name="banner_url" id="hidden-banner-url" value="${escapeHTML(k.banner_url || DEFAULT_BANNER_SVG)}" />
+              </div>
+
+              <div class="pt-4 flex justify-end">
+                <button type="submit" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-[#563BFF] hover:bg-[#3D1C9E] text-white text-sm font-extrabold shadow-lg shadow-[#563BFF]/25 transition-all">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  Simpan Pengaturan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 13. RENDER MODAL LOGIN ADMIN & MODAL PRATINJAU PDF BIODATA
+    // =========================================================================
+    function renderLoginModalHTML() {
+      if (!state.showLoginModal) return "";
+      return `
+        <div class="fixed inset-0 z-[1000000] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="bg-white/95 backdrop-blur-md rounded-3xl max-w-md w-full p-7 shadow-2xl border border-white relative animate-fade-in">
+            <button type="button" id="btn-close-login-modal" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="w-14 h-14 rounded-2xl bg-[#3D1C9E] text-white flex items-center justify-center mb-4 shadow-lg shadow-[#3D1C9E]/30">
+              <i data-lucide="shield-check" class="w-7 h-7"></i>
+            </div>
+
+            <h3 class="text-xl font-extrabold text-[#1E2022]">Login Admin / Panitia</h3>
+            <p class="text-xs text-slate-500 mt-1">Masuk untuk mengelola data peserta, menyetujui pengiriman ulang, dan mencetak ID Card 3R.</p>
+
+            <form id="form-admin-login" class="space-y-4 mt-5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Email Admin</label>
+                <input type="email" name="email" required placeholder="admin@donggalakab.go.id" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-4 py-3 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
+                <input type="password" name="password" required placeholder="••••••••" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-4 py-3 text-sm focus:ring-2 focus:ring-[#563BFF] focus:outline-none" />
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#563BFF] hover:bg-[#3D1C9E] text-white text-sm font-extrabold shadow-lg shadow-[#563BFF]/25 transition-all">
+                Masuk ke Dashboard Admin
+              </button>
+            </form>
+
+            ${IS_PREVIEW ? `
+              <div class="mt-4 pt-4 border-t border-slate-200">
+                <button type="button" id="btn-quick-login-preview" class="w-full py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold flex items-center justify-center gap-2 transition-all">
+                  <i data-lucide="zap" class="w-4 h-4 text-amber-600"></i>
+                  Quick Login Admin (Mode Preview)
+                </button>
+              </div>
+            ` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPreviewBiodataModalHTML() {
+      const p = state.previewBiodataModal;
+      if (!p) return "";
+      return `
+        <div class="fixed inset-0 z-[1000001] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 md:p-6">
+          <div class="bg-white/95 backdrop-blur-md rounded-3xl max-w-5xl w-full max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#3D1C9E] text-white flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <i data-lucide="file-check-2" class="w-5 h-5 text-[#FACC15]"></i>
+                <div>
+                  <h4 class="text-sm font-extrabold">Pratinjau Dokumen Formulir Biodata Peserta</h4>
+                  <p class="text-[11px] text-indigo-200">Format Resmi Dinas Pendidikan, Pemuda dan Olahraga Kab. Donggala (19 Poin + Pas Foto)</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-modal-print-native" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#3D1C9E] hover:bg-indigo-50 text-xs font-extrabold transition-all">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  Cetak Langsung
+                </button>
+                <button type="button" id="btn-modal-download-pdf" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2BC17B] text-white hover:bg-emerald-600 text-xs font-extrabold transition-all">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  Unduh PDF
+                </button>
+                <button type="button" id="btn-close-biodata-modal" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/30 flex items-center justify-center text-white">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex-1 overflow-auto p-4 md:p-6 bg-slate-200/80 custom-scroll">
+              <div class="min-w-[210mm]">
+                ${generateOfficialBiodataHTML(p)}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 14. RENDER UTAMA SHELL (SIDEBAR UNGU + KANVAS #F4F5FA + BOTTOM NAV)
+    // =========================================================================
+    function renderApp() {
+      const root = document.getElementById("sim-bimtek-root");
+
+      const navItems = state.isAdmin
+        ? [
+            { id: "admin_dashboard", label: "Dashboard & Rekap", icon: "layout-dashboard" },
+            { id: "admin_import", label: "Import & Kelola Peserta", icon: "users" },
+            { id: "admin_idcard", label: "Cetak ID Card (3R / A4)", icon: "id-card" },
+            { id: "admin_settings", label: "Pengaturan Kegiatan", icon: "settings" },
+            { id: "peserta_form", label: "Lihat Form Peserta", icon: "file-edit" }
+          ]
+        : [
+            { id: "peserta_form", label: "Isi Biodata Peserta", icon: "file-edit" },
+            { id: "open_login", label: "Login Admin / Panitia", icon: "shield-check" }
+          ];
+
+      const pageTitles = {
+        peserta_form: "Formulir Biodata Peserta",
+        admin_dashboard: "Dashboard & Rekap Biodata",
+        admin_import: "Import & Kelola Peserta",
+        admin_idcard: "Cetak ID Card Peserta (3R / A4)",
+        admin_settings: "Pengaturan Kegiatan & Kop"
+      };
+
+      let mainContentHTML = "";
+      if (state.activeTab === "peserta_form") mainContentHTML = renderPesertaFormView();
+      else if (state.activeTab === "admin_dashboard") mainContentHTML = renderAdminDashboardView();
+      else if (state.activeTab === "admin_import") mainContentHTML = renderAdminImportView();
+      else if (state.activeTab === "admin_idcard") mainContentHTML = renderAdminIdCardView();
+      else if (state.activeTab === "admin_settings") mainContentHTML = renderAdminSettingsView();
+
+      root.innerHTML = `
+        <aside class="hidden md:flex md:w-64 bg-[#3D1C9E] text-white flex-col justify-between py-7 pl-5 shrink-0 select-none">
+          <div>
+            <div class="flex items-center gap-3 pr-5 mb-9">
+              <div class="w-11 h-11 rounded-2xl bg-white text-[#3D1C9E] flex items-center justify-center font-black text-lg shadow-md">
+                SB
+              </div>
+              <div>
+                <div class="font-extrabold text-base tracking-tight leading-none">SIM-BIMTEK</div>
+                <div class="text-[11px] text-indigo-200 font-medium mt-1">Disdikpora Donggala</div>
+              </div>
+            </div>
+
+            <nav class="space-y-2">
+              ${navItems.map(item => {
+                const isActive = state.activeTab === item.id;
+                return `
+                  <button type="button" data-nav="${item.id}" class="w-full flex items-center gap-3.5 px-4 py-3.5 text-xs transition-all ${
+                    isActive
+                      ? "bg-white text-[#3D1C9E] rounded-l-full font-extrabold shadow-sm"
+                      : "text-[#C5BCEB] hover:text-white font-semibold rounded-l-full hover:bg-white/10"
+                  }">
+                    <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+                    <span class="truncate">${item.label}</span>
+                  </button>
+                `;
+              }).join("")}
+            </nav>
+          </div>
+
+          <div class="pr-5 space-y-3">
+            ${IS_PREVIEW ? `
+              <div class="rounded-2xl bg-amber-400/20 border border-amber-300/40 p-3 text-[11px] text-amber-200">
+                <div class="font-extrabold flex items-center gap-1.5 text-amber-300">
+                  <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
+                  Mode Preview Aktif
+                </div>
+                <p class="mt-0.5 text-[10px] leading-snug opacity-90">Menggunakan data simulasi lokal.</p>
+              </div>
+            ` : ""}
+
+            ${state.isAdmin ? `
+              <button type="button" id="btn-sidebar-logout" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-white/10 hover:bg-red-500 text-white text-xs font-bold transition-all">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                Keluar Admin
+              </button>
+            ` : ""}
+
+            <div class="text-[10px] text-indigo-300/80 leading-relaxed pt-1">
+              SIM-BIMTEK Kab. Donggala<br/>
+              &copy; 2026 Disdikpora Donggala
+            </div>
+          </div>
+        </aside>
+
+        <main class="flex-1 bg-[#F4F5FA] md:rounded-l-[32px] flex flex-col h-full overflow-hidden shadow-2xl relative">
+          <header class="h-[72px] px-5 md:px-8 flex items-center justify-between border-b border-slate-200/60 shrink-0 bg-[#F4F5FA]/90 backdrop-blur-md z-10">
+            <div class="flex items-center gap-3">
+              <div class="md:hidden w-9 h-9 rounded-xl bg-[#3D1C9E] text-white flex items-center justify-center font-extrabold text-sm">
+                SB
+              </div>
+              <div>
+                <h1 class="text-base md:text-xl font-extrabold text-[#1E2022] leading-tight">
+                  ${pageTitles[state.activeTab] || "SIM-BIMTEK"}
+                </h1>
+                <p class="text-[11px] text-slate-400 hidden sm:block">
+                  Dinas Pendidikan, Pemuda dan Olahraga Kabupaten Donggala
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              ${IS_PREVIEW ? `
+                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">
+                  <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                  Mode Preview Aktif
+                </span>
+              ` : ""}
+
+              ${state.isAdmin ? `
+                <div class="hidden sm:flex items-center gap-2.5 bg-white px-3.5 py-1.5 rounded-full shadow-sm border border-slate-100">
+                  <div class="w-7 h-7 rounded-full bg-[#563BFF] text-white flex items-center justify-center text-xs font-extrabold">
+                    A
+                  </div>
+                  <div class="text-xs">
+                    <div class="font-bold text-[#1E2022] max-w-[130px] truncate">${escapeHTML(state.adminEmail)}</div>
+                  </div>
+                </div>
+                <button type="button" id="btn-header-logout" class="md:hidden p-2 rounded-full bg-red-50 text-red-600" title="Keluar">
+                  <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+              ` : `
+                <button type="button" id="btn-header-login" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#3D1C9E] hover:bg-[#563BFF] text-white text-xs font-bold shadow-md transition-all">
+                  <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                  <span>Login Admin</span>
+                </button>
+              `}
+            </div>
+          </header>
+
+          <div class="flex-1 overflow-y-auto p-4 md:p-8 custom-scroll">
+            ${state.loading ? `
+              <div class="flex items-center justify-center py-12">
+                <div class="inline-flex items-center gap-3 px-5 py-3 rounded-full bg-white shadow-md text-xs font-bold text-[#3D1C9E]">
+                  <div class="w-4 h-4 border-2 border-[#563BFF] border-t-transparent rounded-full animate-spin"></div>
+                  Memproses data...
+                </div>
+              </div>
+            ` : mainContentHTML}
+          </div>
+
+          <nav class="md:hidden fixed bottom-3 left-3 right-3 bg-[#3D1C9E] text-white rounded-full px-2 py-2 shadow-2xl flex items-center justify-around z-30">
+            ${navItems.map(item => {
+              const isActive = state.activeTab === item.id;
+              return `
+                <button type="button" data-nav="${item.id}" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] transition-all ${
+                  isActive
+                    ? "bg-white text-[#3D1C9E] font-extrabold shadow"
+                    : "text-indigo-200 font-semibold"
+                }">
+                  <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                  ${isActive ? `<span class="truncate max-w-[95px]">${item.label.split(" ")[0]}</span>` : ""}
+                </button>
+              `;
+            }).join("")}
+          </nav>
+        </main>
+
+        ${state.toast ? `
+          <div class="fixed top-5 right-5 z-[1000005] max-w-sm animate-bounce">
+            <div class="rounded-2xl px-4 py-3 shadow-xl border backdrop-blur-md flex items-center gap-3 text-xs font-bold ${
+              state.toast.type === "success"
+                ? "bg-emerald-600/95 text-white border-emerald-400"
+                : state.toast.type === "error"
+                ? "bg-red-600/95 text-white border-red-400"
+                : "bg-slate-900/95 text-white border-slate-700"
+            }">
+              <i data-lucide="${state.toast.type === "success" ? "check-circle" : state.toast.type === "error" ? "alert-circle" : "info"}" class="w-4 h-4 shrink-0"></i>
+              <span>${escapeHTML(state.toast.message)}</span>
+            </div>
+          </div>
+        ` : ""}
+
+        ${renderLoginModalHTML()}
+        ${renderPreviewBiodataModalHTML()}
+      `;
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+
+      if (state.activeTab === "admin_idcard" && window.QRCode) {
+        document.querySelectorAll(".qr-target").forEach(el => {
+          el.innerHTML = "";
+          const text = el.getAttribute("data-qr-text") || "SIM-BIMTEK";
+          new QRCode(el, {
+            text,
+            width: 34,
+            height: 34,
+            colorDark: "#0f172a",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.L
+          });
+        });
+      }
+
+      bindEvents();
+    }
+
+    // =========================================================================
+    // 15. SIGNATURE PAD INITIALIZER & EVENT BINDINGS
+    // =========================================================================
+    let signaturePadCtx = null;
+    let isDrawing = false;
+    let hasSigned = false;
+
+    function initSignaturePad() {
+      const canvas = document.getElementById("signature-pad");
+      if (!canvas) return;
+
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * ratio;
+      canvas.height = rect.height * ratio;
+
+      signaturePadCtx = canvas.getContext("2d");
+      signaturePadCtx.scale(ratio, ratio);
+      signaturePadCtx.lineWidth = 2.4;
+      signaturePadCtx.lineCap = "round";
+      signaturePadCtx.lineJoin = "round";
+      signaturePadCtx.strokeStyle = "#0f172a";
+      hasSigned = false;
+
+      const getPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - r.left, y: clientY - r.top };
+      };
+
+      const startDraw = (e) => {
+        isDrawing = true;
+        hasSigned = true;
+        const pos = getPos(e);
+        signaturePadCtx.beginPath();
+        signaturePadCtx.moveTo(pos.x, pos.y);
+      };
+
+      const draw = (e) => {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        signaturePadCtx.lineTo(pos.x, pos.y);
+        signaturePadCtx.stroke();
+      };
+
+      const endDraw = () => {
+        isDrawing = false;
+      };
+
+      canvas.addEventListener("mousedown", startDraw);
+      canvas.addEventListener("mousemove", draw);
+      window.addEventListener("mouseup", endDraw);
+
+      canvas.addEventListener("touchstart", startDraw, { passive: false });
+      canvas.addEventListener("touchmove", draw, { passive: false });
+      canvas.addEventListener("touchend", endDraw);
+
+      const clearBtn = document.getElementById("btn-clear-signature");
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          signaturePadCtx.clearRect(0, 0, canvas.width, canvas.height);
+          hasSigned = false;
+        });
+      }
+    }
+
+    function bindEvents() {
+      // Navigasi Sidebar & Mobile Bottom Bar
+      document.querySelectorAll("[data-nav]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-nav");
+          if (target === "open_login") {
+            state.showLoginModal = true;
+          } else {
+            state.activeTab = target;
+          }
+          renderApp();
+        });
+      });
+
+      const btnHeaderLogin = document.getElementById("btn-header-login");
+      if (btnHeaderLogin) {
+        btnHeaderLogin.addEventListener("click", () => {
+          state.showLoginModal = true;
+          renderApp();
+        });
+      }
+
+      const btnSidebarLogout = document.getElementById("btn-sidebar-logout");
+      if (btnSidebarLogout) btnSidebarLogout.addEventListener("click", handleAdminLogout);
+
+      const btnHeaderLogout = document.getElementById("btn-header-logout");
+      if (btnHeaderLogout) btnHeaderLogout.addEventListener("click", handleAdminLogout);
+
+      const btnCloseLogin = document.getElementById("btn-close-login-modal");
+      if (btnCloseLogin) {
+        btnCloseLogin.addEventListener("click", () => {
+          state.showLoginModal = false;
+          renderApp();
+        });
+      }
+
+      const formLogin = document.getElementById("form-admin-login");
+      if (formLogin) {
+        formLogin.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(formLogin);
+          handleAdminLogin(fd.get("email"), fd.get("password"));
+        });
+      }
+
+      const btnQuickLogin = document.getElementById("btn-quick-login-preview");
+      if (btnQuickLogin) {
+        btnQuickLogin.addEventListener("click", () => {
+          handleAdminLogin("admin.preview@donggalakab.go.id", "preview123");
+        });
+      }
+
+      // Halaman Peserta: Dropdown Pilih Nama
+      const selectPeserta = document.getElementById("select-peserta-dropdown");
+      if (selectPeserta) {
+        selectPeserta.addEventListener("change", (e) => {
+          state.selectedPesertaId = e.target.value;
+          const p = state.pesertaList.find(item => item.id === e.target.value);
+          state.draftPhotoBase64 = p ? (p.foto_base64 || "") : "";
+          renderApp();
+        });
+      }
+
+      // Halaman Peserta: Upload & Hapus Pas Foto
+      const inputPesertaFoto = document.getElementById("input-peserta-foto");
+      if (inputPesertaFoto) {
+        inputPesertaFoto.addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            const compressed = await compressPhotoFile(file);
+            state.draftPhotoBase64 = compressed;
+            renderApp();
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        });
+      }
+
+      const btnRemoveFoto = document.getElementById("btn-remove-peserta-foto");
+      if (btnRemoveFoto) {
+        btnRemoveFoto.addEventListener("click", () => {
+          state.draftPhotoBase64 = "";
+          const p = state.pesertaList.find(item => item.id === state.selectedPesertaId);
+          if (p) p.foto_base64 = "";
+          renderApp();
+        });
+      }
+
+      // Halaman Peserta: Tombol Cetak / Unduh jika Terkunci
+      const btnPrevLocked = document.getElementById("btn-preview-locked-pdf");
+      if (btnPrevLocked) {
+        btnPrevLocked.addEventListener("click", () => {
+          const p = state.pesertaList.find(item => item.id === state.selectedPesertaId);
+          if (p) {
+            state.previewBiodataModal = p;
+            renderApp();
+          }
+        });
+      }
+
+      const btnDlLocked = document.getElementById("btn-download-locked-pdf");
+      if (btnDlLocked) {
+        btnDlLocked.addEventListener("click", () => {
+          const p = state.pesertaList.find(item => item.id === state.selectedPesertaId);
+          if (p) downloadBiodataPDF(p);
+        });
+      }
+
+      // Halaman Peserta: Init Signature Pad & Submit Form Biodata
+      initSignaturePad();
+      const formBiodata = document.getElementById("form-biodata-peserta");
+      if (formBiodata) {
+        formBiodata.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const selected = state.pesertaList.find(item => item.id === state.selectedPesertaId);
+          const finalPhoto = state.draftPhotoBase64 || (selected ? selected.foto_base64 : "");
+
+          if (!finalPhoto) {
+            showToast("Harap unggah Pas Foto peserta (3×4) terlebih dahulu!", "error");
+            return;
+          }
+
+          const canvas = document.getElementById("signature-pad");
+          if (!hasSigned) {
+            showToast("Harap bubuhkan tanda tangan digital Anda terlebih dahulu!", "error");
+            return;
+          }
+
+          const fd = new FormData(formBiodata);
+          const payload = {
+            peran: fd.get("peran"),
+            nama: fd.get("nama"),
+            nip: fd.get("nip"),
+            pangkat_golongan: fd.get("pangkat_golongan"),
+            tempat_lahir: fd.get("tempat_lahir"),
+            tanggal_lahir: fd.get("tanggal_lahir") || null,
+            jenis_kelamin: fd.get("jenis_kelamin"),
+            agama: fd.get("agama"),
+            jurusan: fd.get("jurusan"),
+            pendidikan_terakhir: fd.get("pendidikan_terakhir"),
+            alamat_rumah: fd.get("alamat_rumah"),
+            email: fd.get("email"),
+            npwp: fd.get("npwp"),
+            no_hp: fd.get("no_hp"),
+            jabatan: fd.get("jabatan"),
+            instansi: fd.get("instansi"),
+            alamat_instansi: fd.get("alamat_instansi"),
+            kecamatan: fd.get("kecamatan"),
+            kabupaten_kota: fd.get("kabupaten_kota"),
+            foto_base64: finalPhoto,
+            ttd_base64: canvas.toDataURL("image/png")
+          };
+
+          submitBiodataPeserta(state.selectedPesertaId, payload);
+        });
+      }
+
+      // Modal Pratinjau PDF Biodata Events
+      const btnCloseBioModal = document.getElementById("btn-close-biodata-modal");
+      if (btnCloseBioModal) {
+        btnCloseBioModal.addEventListener("click", () => {
+          state.previewBiodataModal = null;
+          renderApp();
+        });
+      }
+
+      const btnModalPrint = document.getElementById("btn-modal-print-native");
+      if (btnModalPrint && state.previewBiodataModal) {
+        btnModalPrint.addEventListener("click", () => {
+          triggerPrintHTML(generateOfficialBiodataHTML(state.previewBiodataModal));
+        });
+      }
+
+      const btnModalDlPdf = document.getElementById("btn-modal-download-pdf");
+      if (btnModalDlPdf && state.previewBiodataModal) {
+        btnModalDlPdf.addEventListener("click", () => {
+          downloadBiodataPDF(state.previewBiodataModal);
+        });
+      }
+
+      // Admin Dashboard Events
+      const searchInput = document.getElementById("admin-search-input");
+      if (searchInput) {
+        searchInput.addEventListener("input", (e) => {
+          state.searchQuery = e.target.value;
+          renderApp();
+          const newInput = document.getElementById("admin-search-input");
+          if (newInput) {
+            newInput.focus();
+            newInput.setSelectionRange(newInput.value.length, newInput.value.length);
+          }
+        });
+      }
+
+      const filterSelect = document.getElementById("admin-filter-status");
+      if (filterSelect) {
+        filterSelect.addEventListener("change", (e) => {
+          state.filterStatus = e.target.value;
+          renderApp();
+        });
+      }
+
+      const btnExportExcel = document.getElementById("btn-export-excel");
+      if (btnExportExcel) {
+        btnExportExcel.addEventListener("click", () => {
+          if (state.pesertaList.length === 0) {
+            showToast("Belum ada data untuk diekspor.", "error");
+            return;
+          }
+          const exportData = state.pesertaList.map((p, idx) => ({
+            No: idx + 1,
+            Peran: p.peran,
+            Nama: p.nama,
+            NIP: p.nip,
+            Pangkat_Golongan: p.pangkat_golongan,
+            Tempat_Lahir: p.tempat_lahir,
+            Tanggal_Lahir: p.tanggal_lahir,
+            Jenis_Kelamin: p.jenis_kelamin,
+            Agama: p.agama,
+            Jurusan: p.jurusan,
+            Pendidikan_Terakhir: p.pendidikan_terakhir,
+            Alamat_Rumah: p.alamat_rumah,
+            Email: p.email,
+            NPWP: p.npwp,
+            No_HP: p.no_hp,
+            Jabatan: p.jabatan,
+            Instansi_Sekolah: p.instansi,
+            Alamat_Instansi: p.alamat_instansi,
+            Kecamatan: p.kecamatan,
+            Kabupaten_Kota: p.kabupaten_kota,
+            Status_Foto: p.foto_base64 ? "Ada Foto" : "Belum Ada",
+            Status_Kunci: p.is_locked ? "Terkunci" : "Terbuka"
+          }));
+          const ws = XLSX.utils.json_to_sheet(exportData);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Rekap_Peserta_Bimtek");
+          XLSX.writeFile(wb, "Rekap_Biodata_Bimtek_Donggala.xlsx");
+          showToast("Rekap Excel berhasil diunduh!", "success");
+        });
+      }
+
+      document.querySelectorAll("[data-action]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const action = btn.getAttribute("data-action");
+          const id = btn.getAttribute("data-id");
+          const p = state.pesertaList.find(item => item.id === id);
+
+          if (action === "preview-pdf" && p) {
+            state.previewBiodataModal = p;
+            renderApp();
+          } else if (action === "unlock-peserta") {
+            toggleLockPeserta(id, false);
+          } else if (action === "lock-peserta") {
+            toggleLockPeserta(id, true);
+          } else if (action === "delete-peserta") {
+            deletePeserta(id);
+          }
+        });
+      });
+
+      // Import & Kelola Peserta Events
+      const btnTemplateExcel = document.getElementById("btn-download-template-excel");
+      if (btnTemplateExcel) {
+        btnTemplateExcel.addEventListener("click", () => {
+          const sample = [
+            {
+              Nama: "CONTOH NAMA PESERTA, S.Pd",
+              NIP: "198501012010011001",
+              Instansi: "SDN 1 Banawa",
+              Jabatan: "Kepala Sekolah",
+              Kecamatan: "Banawa",
+              Peran: "Peserta"
+            }
+          ];
+          const ws = XLSX.utils.json_to_sheet(sample);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Template_Peserta");
+          XLSX.writeFile(wb, "Template_Upload_Peserta_Bimtek.xlsx");
+        });
+      }
+
+      const inputUploadExcel = document.getElementById("input-upload-excel");
+      if (inputUploadExcel) {
+        inputUploadExcel.addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (evt) => {
+            try {
+              const data = new Uint8Array(evt.target.result);
+              const workbook = XLSX.read(data, { type: "array" });
+              const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+              const jsonRows = XLSX.utils.sheet_to_json(firstSheet);
+
+              const mapped = jsonRows.map(row => ({
+                nama: row.Nama || row.NAMA || row.nama || "",
+                nip: row.NIP || row.nip || "",
+                instansi: row.Instansi || row.INSTANSI || row.Sekolah || row.instansi || "",
+                jabatan: row.Jabatan || row.JABATAN || row.jabatan || "",
+                kecamatan: row.Kecamatan || row.KECAMATAN || row.kecamatan || "",
+                peran: row.Peran || row.PERAN || row.peran || "Peserta"
+              }));
+
+              addPesertaBatch(mapped);
+            } catch (err) {
+              showToast("Gagal membaca file Excel/CSV: " + err.message, "error");
+            }
+          };
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      const formAddSingle = document.getElementById("form-add-single-peserta");
+      if (formAddSingle) {
+        formAddSingle.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(formAddSingle);
+          addPesertaBatch([{
+            nama: fd.get("nama"),
+            nip: fd.get("nip"),
+            instansi: fd.get("instansi"),
+            peran: fd.get("peran")
+          }]);
+          formAddSingle.reset();
+        });
+      }
+
+      // ID Card Settings & Print Events
+      const presetSelect = document.getElementById("select-idcard-preset");
+      if (presetSelect) {
+        presetSelect.addEventListener("change", (e) => {
+          const val = e.target.value;
+          if (val === "3r") {
+            state.idCardConfig.widthCm = 8.9;
+            state.idCardConfig.heightCm = 12.7;
+          } else if (val === "b4") {
+            state.idCardConfig.widthCm = 9.5;
+            state.idCardConfig.heightCm = 13.5;
+          } else if (val === "b3") {
+            state.idCardConfig.widthCm = 8.5;
+            state.idCardConfig.heightCm = 12.0;
+          }
+          renderApp();
+        });
+      }
+
+      const inputW = document.getElementById("input-idcard-width");
+      if (inputW) {
+        inputW.addEventListener("change", (e) => {
+          state.idCardConfig.widthCm = parseFloat(e.target.value) || 8.9;
+          renderApp();
+        });
+      }
+
+      const inputH = document.getElementById("input-idcard-height");
+      if (inputH) {
+        inputH.addEventListener("change", (e) => {
+          state.idCardConfig.heightCm = parseFloat(e.target.value) || 12.7;
+          renderApp();
+        });
+      }
+
+      const filterIdCard = document.getElementById("select-idcard-filter");
+      if (filterIdCard) {
+        filterIdCard.addEventListener("change", (e) => {
+          state.idCardConfig.selectMode = e.target.value;
+          renderApp();
+        });
+      }
+
+      document.querySelectorAll(".chk-idcard-peserta").forEach(chk => {
+        chk.addEventListener("change", (e) => {
+          const id = e.target.value;
+          if (e.target.checked) {
+            if (!state.idCardConfig.selectedIds.includes(id)) {
+              state.idCardConfig.selectedIds.push(id);
+            }
+          } else {
+            state.idCardConfig.selectedIds = state.idCardConfig.selectedIds.filter(x => x !== id);
+          }
+          renderApp();
+        });
+      });
+
+      const btnPrintIdCards = document.getElementById("btn-print-idcards");
+      if (btnPrintIdCards) {
+        btnPrintIdCards.addEventListener("click", () => {
+          const wrapper = document.getElementById("idcard-preview-wrapper");
+          if (wrapper) {
+            triggerPrintHTML(wrapper.innerHTML);
+          }
+        });
+      }
+
+      // Pengaturan Kegiatan Events
+      const inputBanner = document.getElementById("input-banner-upload");
+      if (inputBanner) {
+        inputBanner.addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const dataUrl = ev.target.result;
+            document.getElementById("preview-banner-img").src = dataUrl;
+            document.getElementById("hidden-banner-url").value = dataUrl;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      const btnResetBanner = document.getElementById("btn-reset-banner");
+      if (btnResetBanner) {
+        btnResetBanner.addEventListener("click", () => {
+          document.getElementById("preview-banner-img").src = DEFAULT_BANNER_SVG;
+          document.getElementById("hidden-banner-url").value = DEFAULT_BANNER_SVG;
+        });
+      }
+
+      const formSettings = document.getElementById("form-kegiatan-settings");
+      if (formSettings) {
+        formSettings.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(formSettings);
+          saveKegiatanSettings({
+            nama_kegiatan: fd.get("nama_kegiatan"),
+            waktu_pelaksanaan: fd.get("waktu_pelaksanaan"),
+            tempat_pelaksanaan: fd.get("tempat_pelaksanaan"),
+            kode_pos: fd.get("kode_pos"),
+            revisi: fd.get("revisi"),
+            tanggal_terbit: fd.get("tanggal_terbit"),
+            banner_url: fd.get("banner_url")
+          });
+        });
+      }
+    }
+
+    // =========================================================================
+    // 16. INISIALISASI SAAT HALAMAN DIMUAT
+    // =========================================================================
+    initDataLayer();
+  </script>
+</body>
+</html>
