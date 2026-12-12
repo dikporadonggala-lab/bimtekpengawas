@@ -86,19 +86,19 @@
       color: #000000;
     }
 
-    /* Styling Lembar Cetak ID Card A4 (4-in-1) */
+    /* Styling Lembar Cetak ID Card A4 (Default 9-in-1 untuk 54x86mm) */
     .a4-idcard-sheet {
       width: 210mm;
       min-height: 296mm;
       background: #ffffff;
-      padding: 10mm;
+      padding: 8mm;
       margin: 0 auto 20px auto;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
       display: grid;
-      grid-template-columns: repeat(2, auto);
+      grid-template-columns: repeat(3, auto);
       justify-content: center;
       align-content: center;
-      gap: 8mm;
+      gap: 5mm;
       page-break-after: always;
       break-after: page;
     }
@@ -117,14 +117,14 @@
       flex-direction: column;
       justify-content: space-between;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-      border-radius: 10px;
+      border-radius: 8px;
     }
 
     /* Garis bantu potong (Crop Marks) */
     .crop-mark-tl, .crop-mark-tr, .crop-mark-bl, .crop-mark-br {
       position: absolute;
-      width: 10px;
-      height: 10px;
+      width: 8px;
+      height: 8px;
       border-color: #334155;
       pointer-events: none;
       z-index: 20;
@@ -273,9 +273,10 @@
       draftPhotoBase64: "",
       searchQuery: "",
       filterStatus: "all",
+      // Default ID Card: 54 x 86 mm (5.4 x 8.6 cm) Portrait -> 9 kartu per A4
       idCardConfig: {
-        widthCm: 8.9,
-        heightCm: 12.7,
+        widthCm: 5.4,
+        heightCm: 8.6,
         selectMode: "all",
         selectedIds: []
       },
@@ -976,19 +977,19 @@
               width: 210mm; min-height: 296mm; padding: 12mm 15mm; margin: 0 auto; background: #fff;
             }
             .a4-idcard-sheet {
-              width: 210mm; min-height: 296mm; padding: 10mm; margin: 0 auto; background: #fff;
-              display: grid; grid-template-columns: repeat(2, auto);
-              justify-content: center; align-content: center; gap: 8mm;
+              width: 210mm; min-height: 296mm; padding: 8mm; margin: 0 auto; background: #fff;
+              display: grid; grid-template-columns: repeat(3, auto);
+              justify-content: center; align-content: center; gap: 5mm;
               page-break-after: always; break-after: page;
             }
             .a4-idcard-sheet:last-child { page-break-after: auto; break-after: auto; }
             .idcard-item {
               position: relative; border: 1px dashed #94a3b8; background: #fff;
               overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
-              border-radius: 10px;
+              border-radius: 8px;
             }
             .crop-mark-tl, .crop-mark-tr, .crop-mark-bl, .crop-mark-br {
-              position: absolute; width: 10px; height: 10px; border-color: #334155; z-index: 20;
+              position: absolute; width: 8px; height: 8px; border-color: #334155; z-index: 20;
             }
             .crop-mark-tl { top: 0; left: 0; border-top: 1.5px solid; border-left: 1.5px solid; }
             .crop-mark-tr { top: 0; right: 0; border-top: 1.5px solid; border-right: 1.5px solid; }
@@ -1052,7 +1053,7 @@
       showToast("Menyiapkan file PDF ID Card A4...", "info");
       const opt = {
         margin: 0,
-        filename: `ID_Card_APSI_Donggala_${targetPeserta.length}_Peserta.pdf`,
+        filename: `ID_Card_APSI_54x86mm_${targetPeserta.length}_Peserta.pdf`,
         image: { type: "jpeg", quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
@@ -1642,7 +1643,7 @@
     }
 
     // =========================================================================
-    // 12. RENDER VIEW: CETAK ID CARD PESERTA (3R: 4 PER A4 + LOGO + FOTO)
+    // 12. RENDER VIEW: CETAK ID CARD (54 x 86 MM PORTRAIT -> 9 PER A4)
     // =========================================================================
     function getFilteredIdCardPeserta() {
       const mode = state.idCardConfig.selectMode;
@@ -1663,66 +1664,70 @@
         return `<div class="bg-white rounded-3xl p-10 text-center text-sm text-slate-500">Tidak ada peserta terpilih untuk dicetak ID Card.</div>`;
       }
 
+      const isCompact = widthCm <= 6.2 && heightCm <= 9.2;
+      const perSheet = isCompact ? 9 : 4;
+      const gridCols = isCompact ? 3 : 2;
+
       const chunks = [];
-      for (let i = 0; i < pesertaItems.length; i += 4) {
-        chunks.push(pesertaItems.slice(i, i + 4));
+      for (let i = 0; i < pesertaItems.length; i += perSheet) {
+        chunks.push(pesertaItems.slice(i, i + perSheet));
       }
 
       return chunks.map((group, pageIndex) => `
-        <div class="a4-idcard-sheet" data-sheet-page="${pageIndex + 1}">
+        <div class="a4-idcard-sheet" style="grid-template-columns: repeat(${gridCols}, auto);" data-sheet-page="${pageIndex + 1}">
           ${group.map(p => `
-            <div class="idcard-item rounded-xl" style="width:${widthCm}cm; height:${heightCm}cm;">
+            <div class="idcard-item rounded-lg" style="width:${widthCm}cm; height:${heightCm}cm;">
               <span class="crop-mark-tl"></span>
               <span class="crop-mark-tr"></span>
               <span class="crop-mark-bl"></span>
               <span class="crop-mark-br"></span>
 
-              <div style="width:100%; height:26%; position:relative; overflow:hidden; background:#1E3A8A; flex-shrink:0;">
-                <img src="${bannerUrl}" alt="Banner Kegiatan" style="width:100%; height:100%; object-fit:cover;" />
-                <div style="position:absolute; top:5px; left:50%; transform:translateX(-50%); width:28px; height:6px; border-radius:999px; background:#ffffff; box-shadow:inset 0 1px 2px rgba(0,0,0,0.4);"></div>
-                <img src="${logoUrl}" alt="Logo" style="position:absolute; top:8px; left:8px; width:30px; height:30px; object-fit:contain; background:rgba(255,255,255,0.9); border-radius:999px; padding:2px;" />
+              <div style="width:100%; height:24%; position:relative; overflow:hidden; background:#1E3A8A; flex-shrink:0;">
+                <img src="${bannerUrl}" alt="Banner" style="width:100%; height:100%; object-fit:cover;" />
+                <div style="position:absolute; top:3px; left:50%; transform:translateX(-50%); width:20px; height:4px; border-radius:999px; background:#ffffff; box-shadow:inset 0 1px 2px rgba(0,0,0,0.4);"></div>
+                <img src="${logoUrl}" alt="Logo" style="position:absolute; top:5px; left:5px; width:20px; height:20px; object-fit:contain; background:rgba(255,255,255,0.92); border-radius:999px; padding:1.5px;" />
               </div>
 
-              <div style="display:flex; justify-content:center; margin-top:-26px; position:relative; z-index:10;">
-                <div style="width:2.35cm; height:3.0cm; border-radius:10px; border:3px solid #ffffff; overflow:hidden; background:#E2E8F0; box-shadow:0 4px 10px rgba(15,23,42,0.18);">
-                  <img src="${p.foto_base64 || DEFAULT_AVATAR_SVG}" alt="Foto Peserta" style="width:100%; height:100%; object-fit:cover;" />
+              <div style="display:flex; justify-content:center; margin-top:-18px; position:relative; z-index:10;">
+                <div style="width:1.55cm; height:2.0cm; border-radius:7px; border:2px solid #ffffff; overflow:hidden; background:#E2E8F0; box-shadow:0 3px 8px rgba(15,23,42,0.18);">
+                  <img src="${p.foto_base64 || DEFAULT_AVATAR_SVG}" alt="Foto" style="width:100%; height:100%; object-fit:cover;" />
                 </div>
               </div>
 
-              <div style="padding:4px 10px 6px 10px; text-align:center; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
-                <div style="margin:2px auto 0 auto;">
-                  <span style="display:inline-block; padding:2px 12px; border-radius:999px; background:linear-gradient(90deg, #1D4ED8, #3D1C9E); color:#FFD600; font-size:7.5pt; font-weight:800; letter-spacing:0.8px; text-transform:uppercase;">
+              <div style="padding:2px 6px 4px 6px; text-align:center; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                <div style="margin:1px auto 0 auto;">
+                  <span style="display:inline-block; padding:1.5px 9px; border-radius:999px; background:linear-gradient(90deg, #1D4ED8, #3D1C9E); color:#FFD600; font-size:5.8pt; font-weight:800; letter-spacing:0.5px; text-transform:uppercase;">
                     ${escapeHTML(p.peran || "PESERTA")}
                   </span>
                 </div>
 
-                <div style="margin:2px 0;">
-                  <div style="font-size:10.5pt; font-weight:800; color:#0F172A; line-height:1.15; text-transform:uppercase;">
+                <div style="margin:1px 0;">
+                  <div style="font-size:7.5pt; font-weight:800; color:#0F172A; line-height:1.15; text-transform:uppercase;">
                     ${escapeHTML(p.nama)}
                   </div>
-                  <div style="font-size:7.5pt; font-weight:600; color:#475569; margin-top:1px;">
+                  <div style="font-size:5.5pt; font-weight:600; color:#475569; margin-top:1px;">
                     NIP. ${escapeHTML(p.nip || "-")}
                   </div>
-                  <div style="font-size:8pt; font-weight:700; color:#1D4ED8; margin-top:2px; line-height:1.15;">
+                  <div style="font-size:6pt; font-weight:700; color:#1D4ED8; margin-top:1px; line-height:1.15;">
                     ${escapeHTML(p.instansi || "Kabupaten Donggala")}
                   </div>
                 </div>
 
-                <div style="font-size:6.8pt; font-weight:700; color:#1E3A8A; line-height:1.2; text-transform:uppercase; border-top:1px solid #FFD600; padding-top:3px;">
+                <div style="font-size:5pt; font-weight:700; color:#1E3A8A; line-height:1.15; text-transform:uppercase; border-top:1px solid #FFD600; padding-top:2px;">
                   ${escapeHTML(kegName)}
                 </div>
 
-                <div style="display:flex; align-items:center; justify-content:space-between; background:#F1F5F9; border-radius:8px; padding:4px 7px; margin-top:3px; border:1px solid #E2E8F0;">
-                  <div style="text-align:left; font-size:6.5pt; color:#334155; line-height:1.25; max-width:70%;">
+                <div style="display:flex; align-items:center; justify-content:space-between; background:#F1F5F9; border-radius:5px; padding:3px 5px; margin-top:2px; border:1px solid #E2E8F0;">
+                  <div style="text-align:left; font-size:4.8pt; color:#334155; line-height:1.2; max-width:72%;">
                     <div style="font-weight:800; color:#0F172A;">APSI KAB. DONGGALA</div>
                     <div>${escapeHTML(kegTempat)}</div>
                     <div style="color:#64748B;">${escapeHTML(kegWaktu)}</div>
                   </div>
-                  <div class="qr-target" data-qr-text="APSI|${escapeHTML(p.nip || p.id)}|${escapeHTML(p.nama)}" style="width:38px; height:38px; background:#fff; padding:2px; border-radius:4px; flex-shrink:0;"></div>
+                  <div class="qr-target" data-qr-text="APSI|${escapeHTML(p.nip || p.id)}|${escapeHTML(p.nama)}" style="width:26px; height:26px; background:#fff; padding:1.5px; border-radius:3px; flex-shrink:0;"></div>
                 </div>
               </div>
 
-              <div style="height:5px; width:100%; background:linear-gradient(90deg, #1D4ED8 0%, #FFD600 50%, #1D4ED8 100%); flex-shrink:0;"></div>
+              <div style="height:4px; width:100%; background:linear-gradient(90deg, #1D4ED8 0%, #FFD600 50%, #1D4ED8 100%); flex-shrink:0;"></div>
             </div>
           `).join("")}
         </div>
@@ -1732,7 +1737,8 @@
     function renderAdminIdCardView() {
       const cfg = state.idCardConfig;
       const targetPeserta = getFilteredIdCardPeserta();
-      const totalSheets = Math.ceil(targetPeserta.length / 4);
+      const perSheet = (cfg.widthCm <= 6.2 && cfg.heightCm <= 9.2) ? 9 : 4;
+      const totalSheets = Math.ceil(targetPeserta.length / perSheet);
 
       return `
         <div class="space-y-6 pb-24 md:pb-10">
@@ -1741,10 +1747,10 @@
               <div>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#EFEAFF] text-[#563BFF] mb-1">
                   <i data-lucide="id-card" class="w-3.5 h-3.5"></i>
-                  PRESET FOTO 3R (4 ID CARD PER LEMBAR A4)
+                  UKURAN 54 × 86 MM PORTRAIT (${perSheet} KARTU PER A4)
                 </span>
                 <h3 class="text-lg font-extrabold text-[#1E2022]">Pengaturan Ukuran & Cetak ID Card Peserta</h3>
-                <p class="text-xs text-slate-500">Ukuran standar 3R (8,9 cm × 12,7 cm) otomatis ditata 4 kartu per halaman A4 lengkap dengan logo, pas foto & garis potong.</p>
+                <p class="text-xs text-slate-500">Ukuran standar ID Card 54 × 86 mm (5,4 × 8,6 cm) otomatis ditata 9 kartu (3×3) dalam 1 lembar A4.</p>
               </div>
 
               <div class="flex flex-wrap items-center gap-2.5">
@@ -1763,21 +1769,21 @@
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Preset Ukuran Kartu</label>
                 <select id="select-idcard-preset" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-[#1E2022]">
-                  <option value="3r" ${cfg.widthCm === 8.9 && cfg.heightCm === 12.7 ? "selected" : ""}>Foto 3R (8.9 cm × 12.7 cm)</option>
-                  <option value="b4" ${cfg.widthCm === 9.5 && cfg.heightCm === 13.5 ? "selected" : ""}>Panitia B4 (9.5 cm × 13.5 cm)</option>
-                  <option value="b3" ${cfg.widthCm === 8.5 && cfg.heightCm === 12.0 ? "selected" : ""}>Standard B3 (8.5 cm × 12.0 cm)</option>
-                  <option value="custom" ${!((cfg.widthCm === 8.9 && cfg.heightCm === 12.7) || (cfg.widthCm === 9.5 && cfg.heightCm === 13.5) || (cfg.widthCm === 8.5 && cfg.heightCm === 12.0)) ? "selected" : ""}>Ukuran Kustom (cm)</option>
+                  <option value="cr80" ${cfg.widthCm === 5.4 && cfg.heightCm === 8.6 ? "selected" : ""}>Standar ID Card (54 × 86 mm)</option>
+                  <option value="3r" ${cfg.widthCm === 8.9 && cfg.heightCm === 12.7 ? "selected" : ""}>Foto 3R (89 × 127 mm)</option>
+                  <option value="b4" ${cfg.widthCm === 9.5 && cfg.heightCm === 13.5 ? "selected" : ""}>Panitia B4 (95 × 135 mm)</option>
+                  <option value="custom" ${!((cfg.widthCm === 5.4 && cfg.heightCm === 8.6) || (cfg.widthCm === 8.9 && cfg.heightCm === 12.7) || (cfg.widthCm === 9.5 && cfg.heightCm === 13.5)) ? "selected" : ""}>Ukuran Kustom (cm)</option>
                 </select>
               </div>
 
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Lebar ID Card (cm)</label>
-                <input type="number" step="0.1" min="5" max="10" id="input-idcard-width" value="${cfg.widthCm}" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-xs font-bold" />
+                <input type="number" step="0.1" min="4" max="10" id="input-idcard-width" value="${cfg.widthCm}" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-xs font-bold" />
               </div>
 
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Tinggi ID Card (cm)</label>
-                <input type="number" step="0.1" min="7" max="14" id="input-idcard-height" value="${cfg.heightCm}" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-xs font-bold" />
+                <input type="number" step="0.1" min="6" max="14" id="input-idcard-height" value="${cfg.heightCm}" class="w-full rounded-xl bg-[#F4F5FA] border border-slate-200 px-3.5 py-2.5 text-xs font-bold" />
               </div>
 
               <div>
@@ -1938,7 +1944,7 @@
               <div class="flex items-center justify-between">
                 <div>
                   <h3 class="text-base font-extrabold text-[#1E2022]">3. Banner Header ID Card</h3>
-                  <p class="text-xs text-slate-500">Latar belakang bagian atas pada kartu ID Card 3R.</p>
+                  <p class="text-xs text-slate-500">Latar belakang bagian atas pada kartu ID Card.</p>
                 </div>
                 <button type="button" id="btn-reset-banner" class="text-xs font-bold text-[#563BFF] hover:underline">Reset Banner Default</button>
               </div>
@@ -1985,7 +1991,7 @@
             </div>
 
             <h3 class="text-xl font-extrabold text-[#1E2022]">Login Admin / Panitia</h3>
-            <p class="text-xs text-slate-500 mt-1">Masuk untuk mengelola peserta, unggah logo/kop, dan mencetak ID Card 3R.</p>
+            <p class="text-xs text-slate-500 mt-1">Masuk untuk mengelola peserta, unggah logo/kop, dan mencetak ID Card.</p>
 
             <form id="form-admin-login" class="space-y-4 mt-5">
               <div>
@@ -2066,7 +2072,7 @@
         ? [
             { id: "admin_dashboard", label: "Dashboard & Rekap", icon: "layout-dashboard" },
             { id: "admin_import", label: "Import & Kelola Peserta", icon: "users" },
-            { id: "admin_idcard", label: "Cetak ID Card (3R / A4)", icon: "id-card" },
+            { id: "admin_idcard", label: "Cetak ID Card (54×86mm)", icon: "id-card" },
             { id: "admin_settings", label: "Logo, Kop & Kegiatan", icon: "settings" },
             { id: "peserta_form", label: "Lihat Form Peserta", icon: "file-edit" }
           ]
@@ -2079,7 +2085,7 @@
         peserta_form: "Formulir Biodata Peserta",
         admin_dashboard: "Dashboard & Rekap Biodata",
         admin_import: "Import & Kelola Peserta",
-        admin_idcard: "Cetak ID Card Peserta (3R / A4)",
+        admin_idcard: "Cetak ID Card Peserta (54×86 mm)",
         admin_settings: "Pengaturan Logo, Kop & Kegiatan"
       };
 
@@ -2598,18 +2604,18 @@
       if (presetSelect) {
         presetSelect.addEventListener("change", (e) => {
           const val = e.target.value;
-          if (val === "3r") { state.idCardConfig.widthCm = 8.9; state.idCardConfig.heightCm = 12.7; }
+          if (val === "cr80") { state.idCardConfig.widthCm = 5.4; state.idCardConfig.heightCm = 8.6; }
+          else if (val === "3r") { state.idCardConfig.widthCm = 8.9; state.idCardConfig.heightCm = 12.7; }
           else if (val === "b4") { state.idCardConfig.widthCm = 9.5; state.idCardConfig.heightCm = 13.5; }
-          else if (val === "b3") { state.idCardConfig.widthCm = 8.5; state.idCardConfig.heightCm = 12.0; }
           renderApp();
         });
       }
 
       const inputW = document.getElementById("input-idcard-width");
-      if (inputW) inputW.addEventListener("change", (e) => { state.idCardConfig.widthCm = parseFloat(e.target.value) || 8.9; renderApp(); });
+      if (inputW) inputW.addEventListener("change", (e) => { state.idCardConfig.widthCm = parseFloat(e.target.value) || 5.4; renderApp(); });
 
       const inputH = document.getElementById("input-idcard-height");
-      if (inputH) inputH.addEventListener("change", (e) => { state.idCardConfig.heightCm = parseFloat(e.target.value) || 12.7; renderApp(); });
+      if (inputH) inputH.addEventListener("change", (e) => { state.idCardConfig.heightCm = parseFloat(e.target.value) || 8.6; renderApp(); });
 
       const filterIdCard = document.getElementById("select-idcard-filter");
       if (filterIdCard) filterIdCard.addEventListener("change", (e) => { state.idCardConfig.selectMode = e.target.value; renderApp(); });
